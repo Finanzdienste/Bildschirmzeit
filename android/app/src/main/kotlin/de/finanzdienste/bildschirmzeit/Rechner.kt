@@ -71,7 +71,7 @@ object Rechner {
         val verlauf = Verlauf(context)
         // Diskret.kt: Ändert sich die Erkennung (Erotik, Partnersuche), einmal alles Gespeicherte umschreiben.
         if (speicher.erotikStand != DISKRET_STAND) {
-            namenEntfernen(context, ::nieMitNamen)
+            diskretMachen(context, ::nieMitNamen)
             speicher.erotikStand = DISKRET_STAND
         }
         val verborgen = Verborgen(context)

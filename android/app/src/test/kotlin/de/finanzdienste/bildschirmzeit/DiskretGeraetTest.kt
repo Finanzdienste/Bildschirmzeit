@@ -121,11 +121,14 @@ class DiskretGeraetTest {
         // Seit v35 zählt die umgeschriebene Erotikseite als unproduktiv (wie youtube.com).
         assertEquals(60 * 60L, e.unproduktiv)
         assertEquals(DISKRET_STAND, Speicher(kontext).erotikStand)
-        assertFalse(beobachtungenText().contains("porno"))
+        // Gespeichert als diskrete Seite, der Name nur hinter dem Zeichen (für „Firefox“ antippen, seit v37).
+        assertTrue(beobachtungenText().contains("\t?diskret:beispiel-porno.de"))
+        assertFalse(beobachtungenText().contains("\tbeispiel-porno.de"))
         val alt = Verlauf(kontext).lesen(gestern)!!
         assertEquals(960L, alt.gesamt)
-        assertTrue(alt.posten.none { "porno" in it.schluessel || "porno" in it.name })
-        assertTrue(Verlauf(kontext).lesen(heute)!!.posten.none { "porno" in it.schluessel })
+        assertTrue(alt.posten.none { "porno" in it.name })
+        assertTrue(alt.posten.filter { "porno" in it.schluessel }.all { istDiskret(seiteVon(it.schluessel)?.second) })
+        assertTrue(Verlauf(kontext).lesen(heute)!!.posten.filter { "porno" in it.schluessel }.all { istDiskret(seiteVon(it.schluessel)?.second) })
     }
 
     /** In der Statistik eine Seite antippen → „Unter „Firefox“ zusammenfassen“ → sie steht nie mehr mit Namen da. */
@@ -159,8 +162,8 @@ class DiskretGeraetTest {
         // Seit v35 zählt sie dann wie „Sonstiges“ als unproduktiv (der Dialog sagt es).
         val schnitt = a.findViewById<TextView>(R.id.schnitt).text.toString()
         assertTrue(schnitt, schnitt.contains("davon unproduktiv: 30 Min."))
-        assertFalse(beobachtungenText().contains("meine-seite"))
-        assertTrue(Verlauf(kontext).lesen(heute)!!.posten.none { "meine-seite" in it.schluessel })
+        assertTrue(beobachtungenText().contains("\t?diskret:meine-seite.de"))
+        assertTrue(Verlauf(kontext).lesen(heute)!!.posten.single { "meine-seite" in it.schluessel }.schluessel == seitenSchluessel(ff, diskret("meine-seite.de")))
         // Die Karte „Diskret“ sagt es und kann es zurücknehmen (für die Zukunft).
         assertEquals("Von dir zusammengefasst: 1.", a.findViewById<TextView>(R.id.diskret_eigene).text.toString())
         val zeigen = a.findViewById<View>(R.id.diskret_wieder_zeigen)
@@ -194,9 +197,58 @@ class DiskretGeraetTest {
         // Im Widget unter „Unproduktiv“ nur „Firefox“ mit den 40 Minuten, unter „Produktiv“ der Rest.
         assertEquals(listOf("Firefox" to 40 * 60L), e.unproduktivPosten.map { it.name to it.sekunden })
         assertEquals(listOf("Firefox" to 20 * 60L), e.produktivPosten.map { it.name to it.sekunden })
-        // Nirgends ein Name.
-        assertFalse(beobachtungenText().contains("porno"))
-        assertTrue(Verlauf(kontext).lesen(heute)!!.posten.none { "porno" in it.schluessel || "porno" in it.name })
+        // Im Widget nirgends ein Name; gespeichert nur hinter dem Zeichen.
+        assertTrue((e.posten + e.unproduktivPosten + e.produktivPosten).none { "porno" in it.name })
+        assertTrue(beobachtungenText().contains("\t?diskret:beispiel-porno.de"))
+        assertTrue(Verlauf(kontext).lesen(heute)!!.posten.none { "porno" in it.name })
+    }
+
+    /**
+     * Tobi, 8.12.: „Ich würde innerhalb der App doch gern auf Firefox klicken
+     * können und dort die Verteilung der pornseiten sehen“ – in der Statistik
+     * „Firefox“ antippen: „Darin“ mit jeder Seite und ihrer Zeit; die Zeilen
+     * führen nicht weiter. In der Liste steht keine. Ohne Netz.
+     */
+    @Test
+    fun firefoxAntippenZeigtDieSeiten() {
+        shadowOf(kontext.getSystemService(AppOpsManager::class.java))
+            .setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), kontext.packageName, AppOpsManager.MODE_IGNORED)
+        Verlauf(kontext).schreiben(
+            Tag(
+                heute,
+                sortiert(
+                    listOf(
+                        Posten(seitenSchluessel(ff, diskret("beispiel-porno.de")), FIREFOX_NAME, 1800L),
+                        Posten(seitenSchluessel(ff, diskret("anderes-beispiel.xxx")), FIREFOX_NAME, 600L),
+                        Posten(seitenSchluessel(ff, OHNE_DOMAIN), FIREFOX_NAME, 300L),
+                        Posten(ff, "Firefox", 120L),
+                        Posten("com.beispiel.chat", "Chat", 900L),
+                    ),
+                ),
+                fertig = false,
+            ),
+        )
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        a.uhrStellen { um(21, 40) }
+        a.findViewById<View>(R.id.reiter_tag).performClick()
+        warten()
+        val liste = a.findViewById<ViewGroup>(R.id.app_liste)
+        fun namen() = (0 until liste.childCount).map { liste.getChildAt(it).findViewById<TextView>(R.id.name).text.toString() }
+        fun zeiten() = (0 until liste.childCount).map { liste.getChildAt(it).findViewById<TextView>(R.id.zeit).text.toString() }
+        assertEquals(listOf("Firefox", "Chat"), namen())
+        assertEquals(View.GONE, a.findViewById<View>(R.id.teile_titel).visibility)
+        (0 until liste.childCount).map { liste.getChildAt(it) }.first { it.findViewById<TextView>(R.id.name).text == "Firefox" }.performClick()
+        warten()
+        assertEquals(View.VISIBLE, a.findViewById<View>(R.id.teile_titel).visibility)
+        assertEquals("Darin", a.findViewById<TextView>(R.id.teile_titel).text.toString())
+        assertEquals(listOf("beispiel-porno.de", "anderes-beispiel.xxx", "Ohne Namen (Suche, neuer Tab, privat)", "Firefox selbst"), namen())
+        assertEquals(listOf("30 Min.", "10 Min.", "5 Min.", "2 Min."), zeiten())
+        assertTrue((0 until liste.childCount).none { liste.getChildAt(it).isClickable })
+        // Zurück zur Liste: wieder nur „Firefox“.
+        a.findViewById<View>(R.id.alle_apps).performClick()
+        warten()
+        assertEquals(listOf("Firefox", "Chat"), namen())
+        assertEquals(View.GONE, a.findViewById<View>(R.id.teile_titel).visibility)
     }
 
     /** Eine Dating-App aus Androids Ereignissen steht im Widget nur unter „Sonstiges“. */

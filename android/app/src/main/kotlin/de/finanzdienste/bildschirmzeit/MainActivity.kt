@@ -517,7 +517,11 @@ class MainActivity : Activity(), UpdateBeobachter {
             kopf.visibility = View.VISIBLE
             findViewById<ImageView>(R.id.app_kopf_symbol).setImageBitmap(Symbole.bild(this, Posten(gewaehlt.schluessel, name, 0L), (28 * dichte).roundToInt()))
             findViewById<TextView>(R.id.app_kopf_name).text = name
-            liste.visibility = View.GONE
+            // Was darin steckt (Firefox: jede Seite mit Namen, auch die diskreten; Sonstiges: die Apps) – nur hier, nie im Widget.
+            val teile = a.teile.takeIf { t -> t.any { it.name != name } }.orEmpty()
+            liste.visibility = if (teile.isEmpty()) View.GONE else View.VISIBLE
+            findViewById<View>(R.id.teile_titel).visibility = liste.visibility
+            for (p in teile) liste.addView(zeileFuer(p, a.gesamt, (30 * dichte).roundToInt(), liste, null))
             // Eine Seite lässt sich zu „Firefox“ legen, eine App unter „Sonstiges“ – nicht die beiden selbst.
             val knopf = findViewById<Button>(R.id.seite_zusammenfassen)
             knopf.visibility = if (gewaehlt.schluessel != SONSTIGES && gewaehlt.schluessel !in FIREFOXE) View.VISIBLE else View.GONE
@@ -532,22 +536,26 @@ class MainActivity : Activity(), UpdateBeobachter {
             kopf.visibility = View.GONE
             findViewById<View>(R.id.seite_zusammenfassen).visibility = View.GONE
             findViewById<View>(R.id.unproduktiv_umstellen).visibility = View.GONE
+            findViewById<View>(R.id.teile_titel).visibility = View.GONE
             liste.visibility = View.VISIBLE
             val symbolPx = (30 * dichte).roundToInt()
-            for (p in a.apps) {
-                val zeile = LayoutInflater.from(this).inflate(R.layout.zeile_app, liste, false)
-                zeile.findViewById<ImageView>(R.id.symbol).setImageBitmap(Symbole.bild(this, p, symbolPx))
-                zeile.findViewById<TextView>(R.id.name).text = p.name
-                zeile.findViewById<TextView>(R.id.zeit).text = dauerText(p.sekunden)
-                val anteil = anteilText(p.sekunden, a.gesamt)
-                zeile.findViewById<TextView>(R.id.anteil).text = anteil
-                val seite = if (istWebseite(p.schluessel) && p.schluessel != SONSTIGES) ", Webseite" else ""
-                zeile.contentDescription = "${p.name}$seite, ${dauerText(p.sekunden)}, $anteil"
-                zeile.setOnClickListener { appWaehlen(p) }
-                liste.addView(zeile)
-            }
+            for (p in a.apps) liste.addView(zeileFuer(p, a.gesamt, symbolPx, liste) { appWaehlen(p) })
         }
         textSetzen(R.id.statistik_hinweis, hinweis(a))
+    }
+
+    /** Eine Zeile der Liste: Symbol, Name, Zeit, Anteil an `gesamt`; ohne `beiTipp` nicht antippbar (die Teile unter „Darin“). */
+    private fun zeileFuer(p: Posten, gesamt: Long, symbolPx: Int, liste: LinearLayout, beiTipp: (() -> Unit)?): View {
+        val zeile = LayoutInflater.from(this).inflate(R.layout.zeile_app, liste, false)
+        zeile.findViewById<ImageView>(R.id.symbol).setImageBitmap(Symbole.bild(this, p, symbolPx))
+        zeile.findViewById<TextView>(R.id.name).text = p.name
+        zeile.findViewById<TextView>(R.id.zeit).text = dauerText(p.sekunden)
+        val anteil = anteilText(p.sekunden, gesamt)
+        zeile.findViewById<TextView>(R.id.anteil).text = anteil
+        val seite = if (istWebseite(p.schluessel) && p.schluessel != SONSTIGES) ", Webseite" else ""
+        zeile.contentDescription = "${p.name}$seite, ${dauerText(p.sekunden)}, $anteil"
+        if (beiTipp != null) zeile.setOnClickListener { beiTipp() } else zeile.isClickable = false
+        return zeile
     }
 
     /** Der leise Satz unten in der Statistik. */
@@ -655,7 +663,7 @@ class MainActivity : Activity(), UpdateBeobachter {
             Aktualisierung.allein {
                 if (domain != null) {
                     Verborgen(ctx).hinzufuegen(domain)
-                    namenEntfernen(ctx) { it == domain }
+                    diskretMachen(ctx) { it == domain }
                 } else {
                     Verborgen(ctx).hinzufuegen(Verborgen.APP + schluessel)
                 }

@@ -122,7 +122,11 @@ der Statistik, mit dem Weg über die eingeschränkte Einstellung).
   -Seiten erkennt die App selbst, alles andere legt Tobi mit einem Tipp unter
   „Sonstiges“ (unten „Diskret“). Seit v14 heißt der Sammeleintrag „Sonstiges“
   statt „Sonstige Webseiten“: Er nimmt auch Apps auf; ein eigener Eintrag
-  „Sonstige Apps“ hätte verraten, dass dort eine App steckt.
+  „Sonstige Apps“ hätte verraten, dass dort eine App steckt. „Ich würde
+  innerhalb der App doch gern auf Firefox klicken können und dort die
+  Verteilung der pornseiten sehen“ (8.12.) – seit v37 zeigt die App beim
+  Antippen von „Firefox“ jede Seite mit Namen; im Widget und in der Liste
+  weiter nie.
 - „Ich will auch auf ne eigene App klicken und dann deren verteilung zb über
   die Woche sehen können“ (15.11., 17:21, Screenshot der Woche in v7) – ein
   Tipp auf eine App in der Statistik zeigt nur sie, je Tag (unten „Eine App
@@ -1181,6 +1185,36 @@ Geprüft: `UnproduktivTest.diskreteSeitenZaehlenWieSonstiges`,
 `DiskretGeraetTest.diskreteSeitenZaehlenAlsUnproduktiv` (Dienst, Rechnung und
 Widget-Ansichten ohne Netz, nirgends ein Name), `nachDemUpdateOhneNamen`,
 `eineSeiteSelbstZusammenfassen`; gegen v34 rot.
+
+**v37 – „Firefox“ antippen zeigt, was darin steckt** (Tobi, 8.12.: „Pornos
+sammeln wir ja unter Firefox oder? Ich würde innerhalb der App doch gern auf
+Firefox klicken können und dort die Verteilung der pornseiten sehen“):
+- **Vorher** (v13 bis v36) speicherte der Dienst für eine diskrete Seite gar
+  keinen Namen – „?“, ab v35 „?diskret“; welche Seite es war, wusste niemand
+  mehr, auch die App nicht.
+- **Jetzt** merkt er sie als „?diskret:<name>“ (`diskret()`), nur im
+  noBackupFilesDir – nie in der Sicherung, nie im Netz (die Kacheln sind
+  Buchstaben, kein Favicon). `namenlos()` gilt dafür wie bisher: Im Widget
+  und in der Liste steht nur „Firefox“, einzeln steht sie nie, und sie zählt
+  wie „Sonstiges“ als unproduktiv (`istDiskret`). Erst wer in der Statistik
+  „Firefox“ antippt, sieht unter „Darin“ jede Seite mit Zeit und Anteil
+  (`Auswertung.teile`, `teil()`): die diskreten mit Namen, die kleinen
+  Seiten, „Ohne Namen (Suche, neuer Tab, privat)“, „Diskret, Name nicht
+  gespeichert“ (v35/v36) und „Firefox selbst“ – beide Browser zusammen, wie
+  die Ansicht gefiltert (unter „Unproduktiv“ also nur die diskreten). Bei
+  „Sonstiges“ stehen dort die Apps. Die Zeilen führen nicht weiter.
+- Wird eine Seite diskret (Erkennung neu, selbst zusammengefasst), schreibt
+  `diskretMachen` (vorher `namenEntfernen`) sie in Verlauf und Beobachtungen
+  zu „?diskret:<name>“ um, statt den Namen zu löschen. Was vor v37 ohne
+  Namen gespeichert wurde, bleibt ohne.
+- Wer die App öffnet und „Firefox“ antippt, sieht die Namen – das war Tobis
+  Wunsch; das Widget auf dem Startbildschirm zeigt sie nie.
+Geprüft: `DiskretTest.firefoxZeigtWasDarinSteckt` (Liste und Widget nur
+„Firefox“, die Teile mit Namen und Zeit aus beiden Browsern, gefiltert, Apps
+ohne Teile), `derDienstMerktSichKeinenNamen`, `imVerlaufDiskretDieZeitBleibt`,
+`DiskretGeraetTest.firefoxAntippenZeigtDieSeiten` (in der App, ohne Netz:
+„Darin“, Zeiten, nicht antippbar, zurück wieder nur „Firefox“) und die
+übrigen Gerätetests mit dem neuen Zeichen; gegen v36 rot.
 
 **Geprüft:** `DiskretTest` (Erkennung mit Fehltreffer-Proben, der Dienst
 merkt keinen Namen, Anzeige und Statistik nur „Firefox“ bzw. für Apps

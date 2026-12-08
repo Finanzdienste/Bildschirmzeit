@@ -102,9 +102,9 @@ object UnproduktivRegeln {
 fun einstufungsSchluessel(p: Posten, firefox: String, appVerborgen: (String, String) -> Boolean): String {
     val seite = seiteVon(p.schluessel)
     return when {
-        seite != null -> when (seite.second) {
-            OHNE_DOMAIN -> firefox
-            DISKRET_DOMAIN -> SONSTIGES
+        seite != null -> when {
+            seite.second == OHNE_DOMAIN -> firefox
+            istDiskret(seite.second) -> SONSTIGES
             else -> WEBSEITE + seite.second
         }
         appVerborgen(p.schluessel, p.name) -> SONSTIGES

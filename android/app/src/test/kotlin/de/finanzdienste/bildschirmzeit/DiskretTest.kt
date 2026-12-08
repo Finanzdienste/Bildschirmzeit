@@ -31,9 +31,16 @@ class DiskretTest {
     @Test
     fun derDienstMerktSichKeinenNamen() {
         val verborgen = { d: String -> Erotik.ist(d) || d == "meine-seite.de" }
-        // Seit v35 als diskrete Seite (ohne Namen, zählt als unproduktiv), Suche und private Tabs weiter OHNE_DOMAIN.
-        assertEquals(true to DISKRET_DOMAIN, zuMerken(ff, Befund.Seite("beispiel-porno.de"), verborgen))
-        assertEquals(true to DISKRET_DOMAIN, zuMerken(CHROME, Befund.Seite("meine-seite.de"), verborgen))
+        // Als diskrete Seite (zählt als unproduktiv), seit v37 mit dem Namen dahinter – für „Firefox“ antippen in der App.
+        // Suche und private Tabs weiter OHNE_DOMAIN.
+        assertEquals(true to "?diskret:beispiel-porno.de", zuMerken(ff, Befund.Seite("beispiel-porno.de"), verborgen))
+        assertEquals(true to diskret("meine-seite.de"), zuMerken(CHROME, Befund.Seite("meine-seite.de"), verborgen))
+        assertTrue(istDiskret(diskret("meine-seite.de")) && istDiskret(DISKRET_DOMAIN) && !istDiskret(OHNE_DOMAIN))
+        assertEquals("meine-seite.de", diskretName(diskret("meine-seite.de")))
+        assertNull(diskretName(DISKRET_DOMAIN))
+        assertNull(diskretName("meine-seite.de"))
+        assertTrue(namenlos(diskret("meine-seite.de")))
+        assertFalse(Erotik.ist(diskret("beispiel-porno.de")))
         assertEquals(true to OHNE_DOMAIN, zuMerken(ff, Befund.Keine, verborgen))
         assertEquals(true to OHNE_DOMAIN, zuMerken(ff, Befund.Privat, verborgen))
         assertTrue(namenlos(DISKRET_DOMAIN) && namenlos(OHNE_DOMAIN) && !namenlos("youtube.com"))
@@ -63,7 +70,7 @@ class DiskretTest {
     }
 
     @Test
-    fun imVerlaufOhneNamenDieZeitBleibt() {
+    fun imVerlaufDiskretDieZeitBleibt() {
         val tag = Tag(
             LocalDate.of(2026, 11, 16),
             sortiert(
@@ -76,18 +83,72 @@ class DiskretTest {
             ),
             fertig = true,
         )
-        val neu = ohneNamen(tag, Erotik::ist)!!
-        // Die Erotikseite wird eine diskrete Seite ohne Namen (zählt als unproduktiv), die Suche bleibt, wie sie war.
+        val neu = diskretMachen(tag, Erotik::ist)!!
+        // Die Erotikseite wird eine diskrete Seite (zählt als unproduktiv, ihr Name nur noch hinter dem Zeichen), die Suche bleibt, wie sie war.
+        val k = seitenSchluessel(ff, diskret("beispiel-porno.de"))
         assertEquals(
-            mapOf(seitenSchluessel(ff, DISKRET_DOMAIN) to 600L, seitenSchluessel(ff, OHNE_DOMAIN) to 60L, seitenSchluessel(ff, "youtube.com") to 300L, ff to 100L),
+            mapOf(k to 600L, seitenSchluessel(ff, OHNE_DOMAIN) to 60L, seitenSchluessel(ff, "youtube.com") to 300L, ff to 100L),
             neu.posten.associate { it.schluessel to it.sekunden },
         )
-        assertEquals(FIREFOX_NAME, neu.posten.single { it.schluessel == seitenSchluessel(ff, DISKRET_DOMAIN) }.name)
+        assertEquals(FIREFOX_NAME, neu.posten.single { it.schluessel == k }.name)
         assertEquals(tag.gesamt, neu.gesamt)
         assertEquals(tag.androidTeil(), neu.androidTeil())
-        assertTrue(neu.posten.none { "porno" in it.name || "porno" in it.schluessel })
+        // Als Name steht nirgends die Seite – sie steckt nur im Schlüssel, für „Firefox“ antippen.
+        assertTrue(neu.posten.none { "porno" in it.name })
+        assertEquals(FIREFOX_NAME, anzeigename(k))
         // Nichts zu tun: null.
-        assertNull(ohneNamen(neu, Erotik::ist))
+        assertNull(diskretMachen(neu, Erotik::ist))
+    }
+
+    /**
+     * Tobi, 8.12.: „Pornos sammeln wir ja unter Firefox oder? Ich würde
+     * innerhalb der App doch gern auf Firefox klicken können und dort die
+     * Verteilung der pornseiten sehen“. In der Liste und im Widget nur
+     * „Firefox“; die Teile (Auswertung.teile) nennen jede Seite mit Namen.
+     * Gegen v36 rot.
+     */
+    @Test
+    fun firefoxZeigtWasDarinSteckt() {
+        val tag = LocalDate.of(2026, 12, 8)
+        val posten = listOf(
+            Posten(seitenSchluessel(ff, diskret("beispiel-porno.de")), FIREFOX_NAME, 1800L),
+            Posten(seitenSchluessel(CHROME, diskret("beispiel-porno.de")), FIREFOX_NAME, 120L),
+            Posten(seitenSchluessel(ff, diskret("anderes-beispiel.xxx")), FIREFOX_NAME, 600L),
+            // v35/v36: diskret ohne Namen.
+            Posten(seitenSchluessel(ff, DISKRET_DOMAIN), FIREFOX_NAME, 240L),
+            Posten(seitenSchluessel(ff, OHNE_DOMAIN), FIREFOX_NAME, 300L),
+            Posten(seitenSchluessel(ff, "klein.de"), "klein.de", 60L),
+            Posten(ff, "Firefox", 180L),
+            Posten("com.beispiel.chat", "Chat", 900L),
+        )
+        val verlauf = mapOf(tag to Tag(tag, sortiert(posten), fertig = true))
+        // Im Widget und in der Liste: nur „Firefox“ (alles zusammen) und Chat.
+        assertEquals(listOf(FIREFOX_NAME to 3300L, "Chat" to 900L), webseitenZusammenfassen(posten).map { it.name to it.sekunden })
+        val alle = auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag)
+        assertEquals(listOf(FIREFOX_NAME, "Chat"), alle.apps.map { it.name })
+        assertTrue(alle.teile.isEmpty())
+        // „Firefox“ antippen: was darin steckt, beide Browser zusammen.
+        val firefox = auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag, nur = ff)
+        assertEquals(
+            listOf(
+                "beispiel-porno.de" to 1920L,
+                "anderes-beispiel.xxx" to 600L,
+                "Ohne Namen (Suche, neuer Tab, privat)" to 300L,
+                "Diskret, Name nicht gespeichert" to 240L,
+                "Firefox selbst" to 180L,
+                "klein.de" to 60L,
+            ),
+            firefox.teile.map { it.name to it.sekunden },
+        )
+        assertEquals(firefox.gesamt, firefox.teile.sumOf { it.sekunden })
+        // Als Seiten-Kachel (Buchstabe), nie aus dem Netz; Firefox selbst mit seinem Symbol.
+        assertTrue(firefox.teile.filter { it.name != "Firefox selbst" }.all { istWebseite(it.schluessel) })
+        assertEquals(ff, firefox.teile.single { it.name == "Firefox selbst" }.schluessel)
+        // Nur das Unproduktive: die diskreten Seiten.
+        val un = auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag, nur = ff, unproduktiv = { UnproduktivRegeln.vorgabe(it) }, filter = WidgetFilter.UNPRODUKTIV)
+        assertEquals(listOf("beispiel-porno.de", "anderes-beispiel.xxx", "Diskret, Name nicht gespeichert"), un.teile.map { it.name })
+        // Eine gewöhnliche App hat keine Teile außer sich selbst.
+        assertEquals(listOf("Chat"), auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag, nur = "com.beispiel.chat").teile.map { it.name })
     }
     /** Tobi, 17.11.: Dating-Apps (und -Seiten) auch nie mit Namen – die Apps unter „Sonstiges“, die Seiten zu „Firefox“. */
     @Test

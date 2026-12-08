@@ -205,6 +205,14 @@
                 android:gravity="center"
                 android:visibility="gone" />
 
+            <!-- Eine Gruppe gewählt (Firefox, Sonstiges): darunter, was in ihr steckt (Auswertung.teile) – nur hier, nie im Widget. -->
+            <TextView
+                android:id="@+id/teile_titel"
+                style="@style/Hinweis"
+                android:layout_marginTop="14dp"
+                android:text="@string/teile_titel"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:id="@+id/app_liste"
                 android:layout_width="match_parent"

@@ -78,7 +78,8 @@ class UnproduktivTest {
     @Test
     fun diskreteSeitenZaehlenWieSonstiges() {
         val posten = listOf(
-            Posten(seitenSchluessel(ff, DISKRET_DOMAIN), FIREFOX_NAME, 900L),
+            // Seit v37 mit Namen dahinter, aus v35/v36 ohne – beide zählen.
+            Posten(seitenSchluessel(ff, diskret("beispiel-porno.de")), FIREFOX_NAME, 900L),
             Posten(seitenSchluessel(CHROME, DISKRET_DOMAIN), FIREFOX_NAME, 300L),
             Posten(seitenSchluessel(ff, OHNE_DOMAIN), FIREFOX_NAME, 600L),
             Posten(ff, "Firefox", 200L),

@@ -83,15 +83,29 @@ const val OHNE_DOMAIN = "?"
 
 /**
  * Eine diskrete Seite (Erotik, Dating, selbst zusammengefasste – Diskret.kt):
- * ohne Namen wie OHNE_DOMAIN und bei „Firefox“, zählt aber wie „Sonstiges“ als
- * unproduktiv (Unproduktiv.kt) – Tobi, 27.11., auf die Frage, ob die
- * diskreten Seiten als unproduktiv zählen sollen: „Jo“. Seit v35; was vorher
- * gespeichert wurde, bleibt OHNE_DOMAIN (lässt sich nicht mehr trennen).
+ * im Widget und in der Liste ohne Namen wie OHNE_DOMAIN und bei „Firefox“,
+ * zählt aber wie „Sonstiges“ als unproduktiv (Unproduktiv.kt) – Tobi, 27.11.,
+ * auf die Frage, ob die diskreten Seiten als unproduktiv zählen sollen: „Jo“.
+ * Seit v37 mit Namen dahinter („?diskret:beispiel-porno.de“, `diskret()`) –
+ * Tobi, 8.12.: „Ich würde innerhalb der App doch gern auf Firefox klicken
+ * können und dort die Verteilung der pornseiten sehen“. Der Name steht nur
+ * auf dem Handy (noBackupFilesDir) und nur in der App, wenn man „Firefox“
+ * antippt (Auswertung.teile), nie im Widget. „?diskret“ allein: v35 und v36,
+ * ohne Namen; was davor gespeichert wurde, bleibt OHNE_DOMAIN.
  */
 const val DISKRET_DOMAIN = "?diskret"
 
-/** Eine Seite ohne Namen: OHNE_DOMAIN oder DISKRET_DOMAIN. */
-fun namenlos(domain: String?): Boolean = domain == OHNE_DOMAIN || domain == DISKRET_DOMAIN
+/** Eine diskrete Seite mit ihrem Namen dahinter (seit v37). */
+fun diskret(domain: String): String = "$DISKRET_DOMAIN:$domain"
+
+/** Ist `domain` eine diskrete Seite (mit oder ohne Namen)? */
+fun istDiskret(domain: String?): Boolean = domain == DISKRET_DOMAIN || domain?.startsWith("$DISKRET_DOMAIN:") == true
+
+/** Der Name einer diskreten Seite (seit v37); null ohne Namen oder für alles andere. */
+fun diskretName(domain: String): String? = domain.removePrefix("$DISKRET_DOMAIN:").takeIf { domain.startsWith("$DISKRET_DOMAIN:") && it.isNotEmpty() }
+
+/** Eine Seite, die im Widget und in der Liste ohne Namen steht: OHNE_DOMAIN oder eine diskrete. */
+fun namenlos(domain: String?): Boolean = domain == OHNE_DOMAIN || istDiskret(domain)
 
 /** Eine Beobachtung gilt höchstens so lange, wenn danach keine mehr kam (Vollbild-Video: keine Leiste zu sehen). */
 const val BEOBACHTUNG_GILT_MS = 12 * 60 * 60 * 1000L
@@ -200,8 +214,8 @@ fun gemerkteDomain(paket: String, domain: String): String? = if (paket in BROWSE
  * das Bisherige gilt weiter, Rückgabe `false`).
  */
 fun zuMerken(paket: String, befund: Befund, verborgen: (String) -> Boolean = { false }): Pair<Boolean, String?> = when (befund) {
-    // Eine Seite, die nie mit Namen erscheinen soll (Diskret.kt): nur „eine diskrete Seite ohne Namen“.
-    is Befund.Seite -> true to gemerkteDomain(paket, befund.domain)?.let { if (verborgen(it)) DISKRET_DOMAIN else it }
+    // Eine Seite, die im Widget nie mit Namen erscheinen soll (Diskret.kt): als diskrete Seite, der Name dahinter.
+    is Befund.Seite -> true to gemerkteDomain(paket, befund.domain)?.let { if (verborgen(it)) diskret(it) else it }
     Befund.Keine, Befund.Privat -> true to OHNE_DOMAIN
     Befund.KeinWeb -> true to null
     Befund.Unbekannt -> false to null
@@ -539,11 +553,11 @@ class Beobachtungen(context: Context) {
         letzte = null
     }
 
-    /** Die Namen der Seiten, für die `weg` gilt, durch DISKRET_DOMAIN ersetzen (Diskret.kt); die Zeiten bleiben. */
-    fun namenErsetzen(weg: (String) -> Boolean) = synchronized(SPERRE) {
+    /** Die Seiten, für die `weg` gilt, als diskrete Seiten führen (`diskret()`, Diskret.kt); die Zeiten bleiben. */
+    fun diskretMachen(weg: (String) -> Boolean) = synchronized(SPERRE) {
         val alle = alleLesen()
         if (alle.none { it.domain != null && !namenlos(it.domain) && weg(it.domain) }) return@synchronized
-        val neu = alle.map { if (it.domain != null && !namenlos(it.domain) && weg(it.domain)) it.copy(domain = DISKRET_DOMAIN) else it }
+        val neu = alle.map { if (it.domain != null && !namenlos(it.domain) && weg(it.domain)) it.copy(domain = diskret(it.domain)) else it }
         try {
             datei.writeText(neu.joinToString("") { "${it.zeit}\t${it.paket}\t${it.domain ?: "-"}\n" })
         } catch (e: IOException) {

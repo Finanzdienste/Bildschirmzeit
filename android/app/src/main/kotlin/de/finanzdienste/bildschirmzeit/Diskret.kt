@@ -10,12 +10,13 @@ import java.io.IOException
  * und -Seiten (Partnersuche) erkennt die App selbst, alles andere legt Tobi in
  * der Statistik mit einem Tipp dazu (Verborgen). Seiten zählen dann immer zu
  * „Firefox“, Apps stehen unter „Sonstiges“ (seit v28; vorher beides
- * „Sonstiges“). Bei Seiten zudem: Der Dienst
- * merkt sich für sie nur „eine diskrete Seite ohne Namen“ (DISKRET_DOMAIN,
- * bis v34 OHNE_DOMAIN), und was schon mit Namen gespeichert war, wird
- * umgeschrieben (namenEntfernen) – im Verlauf und in den Beobachtungen auf
- * dem Handy steht der Name danach nicht mehr. Die Zeiten bleiben, wie sie
- * sind. Seit v35 zählen diskrete Seiten wie „Sonstiges“ als unproduktiv
+ * „Sonstiges“). Bei Seiten zudem: Der Dienst merkt sich sie als diskrete
+ * Seite (`diskret()`, „?diskret:<name>“), und was schon mit Namen
+ * gespeichert war, wird so umgeschrieben (diskretMachen). Den Namen zeigt
+ * nur die App, wenn man „Firefox“ antippt (seit v37, Tobi, 8.12.: „… auf
+ * Firefox klicken können und dort die Verteilung der pornseiten sehen“) –
+ * von v13 bis v36 wurde er gar nicht gespeichert. Die Zeiten bleiben, wie
+ * sie sind. Seit v35 zählen diskrete Seiten wie „Sonstiges“ als unproduktiv
  * (Tobi, 27.11.: „Jo“). Rein getestet in DiskretTest.
  */
 
@@ -186,18 +187,18 @@ class Verborgen(context: Context) {
 }
 
 /**
- * Ein Tag ohne die Namen der Seiten, für die `weg` gilt: Ihre Posten
- * („seite:<paket>/<domain>“) gehen in „seite:<paket>/?diskret“ auf (Summe,
- * Name „Firefox“, dorthin zählen sie; unproduktiv wie „Sonstiges“). null:
- * nichts zu tun.
+ * Ein Tag, in dem die Seiten, für die `weg` gilt, diskret sind: Ihre Posten
+ * („seite:<paket>/<domain>“) werden „seite:<paket>/?diskret:<domain>“ (Name
+ * „Firefox“, dorthin zählen sie; unproduktiv wie „Sonstiges“; den Namen
+ * zeigt nur die App unter „Firefox“). null: nichts zu tun.
  */
-fun ohneNamen(tag: Tag, weg: (String) -> Boolean): Tag? {
+fun diskretMachen(tag: Tag, weg: (String) -> Boolean): Tag? {
     if (tag.posten.none { p -> seiteVon(p.schluessel)?.let { (_, d) -> !namenlos(d) && weg(d) } == true }) return null
     val summe = LinkedHashMap<String, Long>()
     val namen = HashMap<String, String>()
     for (p in tag.posten) {
         val seite = seiteVon(p.schluessel)
-        val k = if (seite != null && !namenlos(seite.second) && weg(seite.second)) seitenSchluessel(seite.first, DISKRET_DOMAIN) else p.schluessel
+        val k = if (seite != null && !namenlos(seite.second) && weg(seite.second)) seitenSchluessel(seite.first, diskret(seite.second)) else p.schluessel
         summe[k] = (summe[k] ?: 0L) + p.sekunden
         namen[k] = if (k == p.schluessel) p.name else FIREFOX_NAME
     }
@@ -205,15 +206,15 @@ fun ohneNamen(tag: Tag, weg: (String) -> Boolean): Tag? {
 }
 
 /**
- * Die Namen der Seiten, für die `weg` gilt, aus allem Gespeicherten löschen:
+ * Die Seiten, für die `weg` gilt, in allem Gespeicherten diskret machen:
  * Verlauf (jeder Tag) und Beobachtungen werden umgeschrieben, die Zeiten
  * bleiben. Unter Aktualisierung.allein aufrufen (die Rechnung schreibt dieselben Dateien).
  */
-fun namenEntfernen(context: Context, weg: (String) -> Boolean) {
+fun diskretMachen(context: Context, weg: (String) -> Boolean) {
     val verlauf = Verlauf(context)
     for (d in verlauf.tage()) {
         val tag = verlauf.lesen(d) ?: continue
-        ohneNamen(tag, weg)?.let { verlauf.schreiben(it) }
+        diskretMachen(tag, weg)?.let { verlauf.schreiben(it) }
     }
-    Beobachtungen(context).namenErsetzen(weg)
+    Beobachtungen(context).diskretMachen(weg)
 }
