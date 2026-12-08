@@ -2056,6 +2056,11 @@ spricht mit dem echten Supabase oder GitHub (`Netz.gesperrt`).
   (Abschnitt „Diskret“, v37); im Widget und in der Liste weiter nur
   „Firefox“. 299 Prüfungen grün, Lint ohne Fehler; Prüfsumme gleich dem
   `digest`, Zertifikat `bc6f91b9…759e`, versionCode 37, dieselben 14 Rechte.
+- 8.12.2026: Release **v38** (Fassung 1.38, aus 3a315d6) – „Darin“ trennt
+  „Diskret“ und „Übrige“, eine übrige Seite wird per Tipp diskret, die
+  Erkennung kennt sieben Seiten aus Tobis Liste mehr (Abschnitt „Diskret“,
+  v38). 300 Prüfungen grün, Lint ohne Fehler; Prüfsumme gleich dem `digest`,
+  Zertifikat `bc6f91b9…759e`, versionCode 38, dieselben 14 Rechte.
 - Noch nicht auf dem S24 ausprobiert: Größen des Startbildschirms, Akku-
   Verhalten von One UI (ob es die App trotz Widget schlafen legt), ob
   Chrome den Verbinden-Link in der installierten Web-App oder als Tab
