@@ -73,6 +73,12 @@
     <string name="reiter_monat">Monat</string>
     <string name="alle_apps">Alle Apps</string>
     <string name="teile_titel">Darin</string>
+    <string name="teil_diskret">Diskret</string>
+    <string name="teil_uebrige">Übrige</string>
+    <string name="diskret_fragen_titel">„%1$s“ als diskret führen?</string>
+    <string name="diskret_fragen_text">Die Seite steht dann unter „Diskret“, zählt wie „Sonstiges“ als unproduktiv\u00A0– auch rückwirkend, die Zeit bleibt\u00A0– und erscheint im Widget und in der Liste nie mit Namen, auch nicht ab 5 Minuten. „Wieder einzeln zeigen“ (Karte „Diskret“) gilt nur für die Zukunft.</string>
+    <string name="diskret_fragen_ja">Diskret</string>
+    <string name="diskret_gefuehrt">%1$s steht jetzt unter „Diskret“.</string>
     <string name="alle_produktiven">Alle produktiven</string>
     <string name="alle_unproduktiven">Alle unproduktiven</string>
     <string name="pfeil_zurueck">‹</string>

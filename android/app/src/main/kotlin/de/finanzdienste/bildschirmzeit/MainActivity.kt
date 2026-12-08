@@ -517,11 +517,21 @@ class MainActivity : Activity(), UpdateBeobachter {
             kopf.visibility = View.VISIBLE
             findViewById<ImageView>(R.id.app_kopf_symbol).setImageBitmap(Symbole.bild(this, Posten(gewaehlt.schluessel, name, 0L), (28 * dichte).roundToInt()))
             findViewById<TextView>(R.id.app_kopf_name).text = name
-            // Was darin steckt (Firefox: jede Seite mit Namen, auch die diskreten; Sonstiges: die Apps) – nur hier, nie im Widget.
-            val teile = a.teile.takeIf { t -> t.any { it.name != name } }.orEmpty()
-            liste.visibility = if (teile.isEmpty()) View.GONE else View.VISIBLE
-            findViewById<View>(R.id.teile_titel).visibility = liste.visibility
-            for (p in teile) liste.addView(zeileFuer(p, a.gesamt, (30 * dichte).roundToInt(), liste, null))
+            // Was darin steckt – nur hier, nie im Widget: erst „Diskret“ (Firefox: Erotik- und Dating-Seiten mit Namen;
+            // Sonstiges: die Apps), dann „Übrige“. Eine übrige Seite lässt sich mit einem Tipp als diskret führen.
+            val zeigen = a.teile.any { it.name != name }
+            liste.visibility = if (zeigen) View.VISIBLE else View.GONE
+            if (zeigen) {
+                val px = (30 * dichte).roundToInt()
+                if (a.diskreteTeile.isNotEmpty()) {
+                    liste.addView(titelFuer(R.string.teil_diskret, liste))
+                    for (p in a.diskreteTeile) liste.addView(zeileFuer(p, a.gesamt, px, liste, null))
+                }
+                if (a.uebrigeTeile.isNotEmpty()) {
+                    liste.addView(titelFuer(if (a.diskreteTeile.isEmpty()) R.string.teile_titel else R.string.teil_uebrige, liste))
+                    for (p in a.uebrigeTeile) liste.addView(zeileFuer(p, a.gesamt, px, liste, markierbar(p)?.let { d -> { diskretFragen(d) } }))
+                }
+            }
             // Eine Seite lässt sich zu „Firefox“ legen, eine App unter „Sonstiges“ – nicht die beiden selbst.
             val knopf = findViewById<Button>(R.id.seite_zusammenfassen)
             knopf.visibility = if (gewaehlt.schluessel != SONSTIGES && gewaehlt.schluessel !in FIREFOXE) View.VISIBLE else View.GONE
@@ -536,7 +546,6 @@ class MainActivity : Activity(), UpdateBeobachter {
             kopf.visibility = View.GONE
             findViewById<View>(R.id.seite_zusammenfassen).visibility = View.GONE
             findViewById<View>(R.id.unproduktiv_umstellen).visibility = View.GONE
-            findViewById<View>(R.id.teile_titel).visibility = View.GONE
             liste.visibility = View.VISIBLE
             val symbolPx = (30 * dichte).roundToInt()
             for (p in a.apps) liste.addView(zeileFuer(p, a.gesamt, symbolPx, liste) { appWaehlen(p) })
@@ -556,6 +565,41 @@ class MainActivity : Activity(), UpdateBeobachter {
         zeile.contentDescription = "${p.name}$seite, ${dauerText(p.sekunden)}, $anteil"
         if (beiTipp != null) zeile.setOnClickListener { beiTipp() } else zeile.isClickable = false
         return zeile
+    }
+
+    /** Eine Überschrift unter „Darin“ („Diskret“, „Übrige“). */
+    private fun titelFuer(text: Int, liste: LinearLayout): View =
+        LayoutInflater.from(this).inflate(R.layout.zeile_titel, liste, false).also { (it as TextView).setText(text) }
+
+    /**
+     * Eine übrige Seite unter „Darin“ als diskret führen (Tobi, 8.12.: „Manche
+     * davon sind garkeine porno seiten“ – und manche Pornoseite erkannte die
+     * App nicht): nach Rückfrage wie „Unter „Firefox“ zusammenfassen“; die
+     * Statistik bleibt bei „Firefox“.
+     */
+    private fun diskretFragen(domain: String) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.diskret_fragen_titel, domain))
+            .setMessage(R.string.diskret_fragen_text)
+            .setPositiveButton(R.string.diskret_fragen_ja) { _, _ -> diskretFuehren(domain) }
+            .setNegativeButton(R.string.abbrechen, null)
+            .show()
+    }
+
+    internal fun diskretFuehren(domain: String) {
+        val ctx = applicationContext
+        faeden.execute {
+            Aktualisierung.allein {
+                Verborgen(ctx).hinzufuegen(domain)
+                diskretMachen(ctx) { it == domain }
+            }
+            Aktualisierung.neuZeichnen(ctx)
+            imVordergrund {
+                Toast.makeText(this, getString(R.string.diskret_gefuehrt, domain), Toast.LENGTH_SHORT).show()
+                statistikNeu()
+                diskretZeigen()
+            }
+        }
     }
 
     /** Der leise Satz unten in der Statistik. */

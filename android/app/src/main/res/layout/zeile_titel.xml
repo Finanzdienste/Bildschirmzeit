@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Eine Überschrift in der Liste, wenn eine Gruppe gewählt ist: „Diskret“, „Übrige“ (MainActivity.titelFuer). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/teil_titel"
+    style="@style/Hinweis"
+    android:layout_marginTop="14dp"
+    android:importantForAccessibility="yes" />

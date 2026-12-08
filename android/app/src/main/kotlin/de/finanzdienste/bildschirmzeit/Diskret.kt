@@ -27,7 +27,7 @@ object Erotik {
         "porn", "xxx", "hentai", "nsfw", "xvideo", "xnxx", "xhamster", "redtube", "youjizz", "spankbang",
         "spankwire", "chaturbate", "stripchat", "bongacams", "livejasmin", "camsoda", "myfreecams", "onlyfans",
         "fansly", "brazzers", "bangbros", "eporner", "motherless", "rule34", "milf", "bdsm", "fetish", "erotik",
-        "erotic", "sexcam", "camgirl", "shemale",
+        "erotic", "sexcam", "camgirl", "shemale", "femdom",
     )
 
     /** Endungen nur für Erwachsene. */
@@ -59,6 +59,8 @@ object Erotik {
         "455bb3f75f44645d", "196ac981d1c02ccb", "3832238395a1bea1", "ca3d16482a2d51c2", "8aedfb4d2198b107", "8a960d42313e7745",
         "e2736d4efe32cbe9", "a8cdccbce541016c", "a4ce8828a9c532ba", "cac916a6511c606c", "09edd53bb1174635", "2637b2beb0c08952",
         "f42be587bfdfc463", "b3422148e58557bc", "5c440ada8878cdab", "8ae2e2727b00a067",
+        // 8.12.: aus Tobis Liste unter „Firefox“ → „Darin“, bis dahin nicht erkannt (Tobi: „Manche davon sind garkeine porno seiten“).
+        "976113046ec3dc37", "faae53f65aae6f11", "3e3b24b84081749e", "17b4b12858cf6580", "e907da3d07196e5c", "0bc92dc6bef1ae9a", "b5acd57ef0626f92",
     )
 
     private val gesehen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -130,7 +132,7 @@ object Partnersuche {
  * Erhöhen, wenn sich die Erkennung (Erotik, Partnersuche) ändert: Dann schreibt
  * die nächste Rechnung einmal alles Gespeicherte um (Speicher.erotikStand).
  */
-const val DISKRET_STAND = 2
+const val DISKRET_STAND = 3
 
 /** Seiten, die die App selbst nie mit Namen zeigt. */
 fun nieMitNamen(domain: String): Boolean = Erotik.ist(domain) || Partnersuche.seite(domain)

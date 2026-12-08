@@ -1216,6 +1216,28 @@ ohne Teile), `derDienstMerktSichKeinenNamen`, `imVerlaufDiskretDieZeitBleibt`,
 „Darin“, Zeiten, nicht antippbar, zurück wieder nur „Firefox“) und die
 übrigen Gerätetests mit dem neuen Zeichen; gegen v36 rot.
 
+**v38 – „Diskret“ und „Übrige“** (Tobi, 8.12., mit einem Screenshot von
+„Darin“: „Manche davon sind garkeine porno seiten“):
+- **Vorher** stand unter „Darin“ alles in einer Liste – die diskreten Seiten
+  neben den kleinen gewöhnlichen (unter 5 Minuten), „Ohne Namen …“ und
+  „Firefox selbst“. Dazu erkannte die App sieben Erotikseiten aus Tobis Liste
+  nicht: Sie standen als gewöhnliche kleine Seiten da, zählten nicht als
+  unproduktiv und wären ab 5 Minuten am Tag mit Namen im Widget erschienen.
+- **Jetzt** zwei Überschriften (`zeile_titel.xml`): „Diskret“ (Erotik- und
+  Dating-Seiten mit Namen, „Diskret, Name nicht gespeichert“; bei
+  „Sonstiges“ die Apps) und „Übrige“ (`Auswertung.diskreteTeile`,
+  `uebrigeTeile`). Eine übrige Seite mit Namen lässt sich antippen →
+  „„…“ als diskret führen?“ → „Diskret“ (`diskretFuehren`: wie „Unter
+  „Firefox“ zusammenfassen“, auch rückwirkend; die Statistik bleibt bei
+  „Firefox“). Die Erkennung kennt das Wort „femdom“ und die sieben Seiten
+  (nur als Prüfsumme, die Namen stehen nirgends im Repo); `DISKRET_STAND` 3
+  schreibt beim ersten Lauf Gespeichertes um – die sieben zählen also auch
+  rückwirkend als diskret und unproduktiv.
+Geprüft: `DiskretTest.firefoxZeigtWasDarinSteckt` (getrennt, markierbar nur
+übrige Seiten mit Namen, „Sonstiges“ mit den Apps), `neueWoerter`,
+`DiskretGeraetTest.firefoxAntippenZeigtDieSeiten` (Überschriften, eine
+Seite per Tipp diskret, auch im Verlauf, ohne Netz); gegen v37 rot.
+
 **Geprüft:** `DiskretTest` (Erkennung mit Fehltreffer-Proben, der Dienst
 merkt keinen Namen, Anzeige und Statistik nur „Firefox“ bzw. für Apps
 „Sonstiges“, ein Tag ohne Namen mit gleicher Zeit) und `DiskretGeraetTest` (nach dem Update ohne Namen

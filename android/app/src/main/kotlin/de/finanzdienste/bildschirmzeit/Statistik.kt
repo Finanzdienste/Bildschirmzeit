@@ -115,9 +115,14 @@ data class Auswertung(
     val nurUnproduktiv: Boolean = false,
     /** Alle, nur Produktives oder nur Unproduktives: Dann sind `tage` und `apps` nur das; `alle` bleibt alles. */
     val filter: WidgetFilter = WidgetFilter.ALLE,
-    /** Was in der gewählten App (`nur`) steckt – bei „Firefox“ jede Seite mit Namen, auch die diskreten (`teil()`). */
-    val teile: List<Posten> = emptyList(),
+    /** Was in der gewählten App (`nur`) steckt und diskret ist – bei „Firefox“ die Erotik- und Dating-Seiten mit Namen (`teil()`). */
+    val diskreteTeile: List<Posten> = emptyList(),
+    /** Der Rest darin – kleine Seiten, „Ohne Namen …“, „Firefox selbst“. */
+    val uebrigeTeile: List<Posten> = emptyList(),
 ) {
+    /** Alles, was in der gewählten App steckt: erst das Diskrete, dann der Rest. */
+    val teile: List<Posten> get() = diskreteTeile + uebrigeTeile
+
     val gesamt: Long get() = apps.sumOf { it.sekunden }
 
     /** Tage mit Daten. */
@@ -202,41 +207,45 @@ fun auswerten(
     val apps = if (nur == null) auswahl else auswahl.filter { it.schluessel == nur }
     // Was in der gewählten Gruppe steckt – Tobi, 8.12.: „Ich würde innerhalb der App doch gern auf Firefox klicken
     // können und dort die Verteilung der pornseiten sehen“. Nur in der App, nie im Widget; wie die Ansicht gefiltert.
-    val teile = if (nur == null) {
-        emptyList()
-    } else {
-        val je = LinkedHashMap<String, Pair<String, Long>>() // Name → (Schlüssel fürs Symbol, Sekunden)
+    // Getrennt nach diskret und übrig (Tobi, 8.12., zur ersten Fassung: „Manche davon sind garkeine porno seiten“).
+    val je = LinkedHashMap<String, Triple<String, Long, Boolean>>() // Name → (Schlüssel fürs Symbol, Sekunden, diskret)
+    if (nur != null) {
         for ((k, s) in summe) {
             val name = namen[k] ?: k
             if (gruppe(k, name) != nur || !zaehlt(Posten(k, name, s))) continue
-            val (symbol, t) = teil(k, name)
-            je[t] = (je[t]?.first ?: symbol) to ((je[t]?.second ?: 0L) + s)
+            val (symbol, t, d) = teil(k, name, appVerborgen)
+            val alt = je[t]
+            je[t] = Triple(alt?.first ?: symbol, (alt?.second ?: 0L) + s, (alt?.third ?: false) || d)
         }
-        sortiert(je.map { (t, v) -> Posten(v.first, t, v.second) })
     }
+    fun teile(diskret: Boolean) = sortiert(je.filterValues { it.third == diskret }.map { (t, v) -> Posten(v.first, t, v.second) })
     // Unproduktiv nach den Posten jedes Tages (eine kleine Seite nach ihrer Domain, wie im Widget).
     val roh = z.tage.filter { it <= heute }.flatMap { verlauf[it]?.posten.orEmpty() }
     val u = unproduktivSekunden(roh, unproduktiv, appVerborgen, firefox)
-    return Auswertung(z, heute, tage, apps, datenSeit, nur, alle.sumOf { it.sekunden }, u, nur?.let(unproduktiv) == true, filter, teile)
+    return Auswertung(z, heute, tage, apps, datenSeit, nur, alle.sumOf { it.sekunden }, u, nur?.let(unproduktiv) == true, filter, teile(true), teile(false))
 }
 
 /**
  * Ein Teil einer Gruppe, wie die App ihn unter „Darin“ zeigt: der Schlüssel
- * fürs Symbol und der Name. Eine Seite mit ihrem Namen – auch eine diskrete
- * (seit v37) –, eine ohne Namen als „Ohne Namen (Suche, neuer Tab, privat)“,
- * eine diskrete aus v35/v36 als „Diskret, Name nicht gespeichert“, Firefox'
- * eigene Zeit als „Firefox selbst“, eine App (in „Sonstiges“) mit ihrem Namen.
+ * fürs Symbol, der Name und ob er diskret ist. Eine Seite mit ihrem Namen –
+ * auch eine diskrete (seit v37) –, eine ohne Namen als „Ohne Namen (Suche,
+ * neuer Tab, privat)“, eine diskrete aus v35/v36 als „Diskret, Name nicht
+ * gespeichert“, Firefox' eigene Zeit als „Firefox selbst“, eine App (in
+ * „Sonstiges“) mit ihrem Namen – diskret, wenn sie nie mit Namen erscheint.
  */
-fun teil(k: String, name: String): Pair<String, String> {
-    val seite = seiteVon(k) ?: return k to (if (k in FIREFOXE) "$FIREFOX_NAME selbst" else name)
+fun teil(k: String, name: String, appVerborgen: (String, String) -> Boolean = { _, _ -> false }): Triple<String, String, Boolean> {
+    val seite = seiteVon(k) ?: return Triple(k, if (k in FIREFOXE) "$FIREFOX_NAME selbst" else name, appVerborgen(k, name))
     val d = seite.second
     val t = when {
         d == OHNE_DOMAIN -> "Ohne Namen (Suche, neuer Tab, privat)"
         d == DISKRET_DOMAIN -> "Diskret, Name nicht gespeichert"
         else -> diskretName(d) ?: d
     }
-    return (WEBSEITE + t) to t
+    return Triple(WEBSEITE + t, t, istDiskret(d))
 }
+
+/** Eine übrige Seite unter „Darin“, die man als diskret führen kann: ihre Domain (nicht „Ohne Namen …“, nicht „Firefox selbst“). */
+fun markierbar(p: Posten): String? = p.schluessel.removePrefix(WEBSEITE).takeIf { p.schluessel.startsWith(WEBSEITE) && domainAus(it) == it }
 
 /** Die große Zahl: „12 Std. 34 Min.“, ein Tag ganz ohne Nutzung „0 Min.“ (wie im Widget), oder „keine Daten“. */
 fun gesamtText(a: Auswertung): String = if (a.belegt == 0) "keine Daten" else summeText(a.gesamt)

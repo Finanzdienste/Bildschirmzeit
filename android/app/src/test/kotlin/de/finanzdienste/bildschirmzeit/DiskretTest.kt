@@ -127,28 +127,42 @@ class DiskretTest {
         val alle = auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag)
         assertEquals(listOf(FIREFOX_NAME, "Chat"), alle.apps.map { it.name })
         assertTrue(alle.teile.isEmpty())
-        // „Firefox“ antippen: was darin steckt, beide Browser zusammen.
+        // „Firefox“ antippen: was darin steckt, beide Browser zusammen – erst das Diskrete, dann der Rest
+        // (Tobi, 8.12., zur ersten Fassung: „Manche davon sind garkeine porno seiten“).
         val firefox = auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag, nur = ff)
         assertEquals(
-            listOf(
-                "beispiel-porno.de" to 1920L,
-                "anderes-beispiel.xxx" to 600L,
-                "Ohne Namen (Suche, neuer Tab, privat)" to 300L,
-                "Diskret, Name nicht gespeichert" to 240L,
-                "Firefox selbst" to 180L,
-                "klein.de" to 60L,
-            ),
-            firefox.teile.map { it.name to it.sekunden },
+            listOf("beispiel-porno.de" to 1920L, "anderes-beispiel.xxx" to 600L, "Diskret, Name nicht gespeichert" to 240L),
+            firefox.diskreteTeile.map { it.name to it.sekunden },
         )
+        assertEquals(
+            listOf("Ohne Namen (Suche, neuer Tab, privat)" to 300L, "Firefox selbst" to 180L, "klein.de" to 60L),
+            firefox.uebrigeTeile.map { it.name to it.sekunden },
+        )
+        assertEquals(firefox.diskreteTeile + firefox.uebrigeTeile, firefox.teile)
         assertEquals(firefox.gesamt, firefox.teile.sumOf { it.sekunden })
+        // Als diskret führen lässt sich nur eine übrige Seite mit Namen.
+        assertEquals(listOf(null, null, "klein.de"), firefox.uebrigeTeile.map { markierbar(it) })
         // Als Seiten-Kachel (Buchstabe), nie aus dem Netz; Firefox selbst mit seinem Symbol.
         assertTrue(firefox.teile.filter { it.name != "Firefox selbst" }.all { istWebseite(it.schluessel) })
         assertEquals(ff, firefox.teile.single { it.name == "Firefox selbst" }.schluessel)
         // Nur das Unproduktive: die diskreten Seiten.
         val un = auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag, nur = ff, unproduktiv = { UnproduktivRegeln.vorgabe(it) }, filter = WidgetFilter.UNPRODUKTIV)
-        assertEquals(listOf("beispiel-porno.de", "anderes-beispiel.xxx", "Diskret, Name nicht gespeichert"), un.teile.map { it.name })
+        assertEquals(listOf("beispiel-porno.de", "anderes-beispiel.xxx", "Diskret, Name nicht gespeichert"), un.diskreteTeile.map { it.name })
+        assertTrue(un.uebrigeTeile.isEmpty())
         // Eine gewöhnliche App hat keine Teile außer sich selbst.
         assertEquals(listOf("Chat"), auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag, nur = "com.beispiel.chat").teile.map { it.name })
+        // „Sonstiges“ antippen: die Dating-Apps, alle diskret.
+        val mitApp = mapOf(tag to Tag(tag, sortiert(posten + Posten("com.tinder", "Tinder", 420L)), fertig = true))
+        val sonstiges = auswerten(Zeitraum.um(Reiter.TAG, tag), mitApp, tag, tag, nur = SONSTIGES, appVerborgen = Partnersuche::app)
+        assertEquals(listOf("Tinder"), sonstiges.diskreteTeile.map { it.name })
+        assertTrue(sonstiges.uebrigeTeile.isEmpty())
+    }
+
+    /** Was die Erkennung 8.12. dazugelernt hat – Wörter wie „femdom“ (Seiten aus Tobis Liste nur als Prüfsumme, nie mit Namen im Repo). */
+    @Test
+    fun neueWoerter() {
+        assertTrue(Erotik.ist("beispiel-femdom.de"))
+        assertFalse(Erotik.ist("datenbank-beispiel.de"))
     }
     /** Tobi, 17.11.: Dating-Apps (und -Seiten) auch nie mit Namen – die Apps unter „Sonstiges“, die Seiten zu „Firefox“. */
     @Test

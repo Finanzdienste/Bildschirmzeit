@@ -221,6 +221,7 @@ class DiskretGeraetTest {
                         Posten(seitenSchluessel(ff, diskret("beispiel-porno.de")), FIREFOX_NAME, 1800L),
                         Posten(seitenSchluessel(ff, diskret("anderes-beispiel.xxx")), FIREFOX_NAME, 600L),
                         Posten(seitenSchluessel(ff, OHNE_DOMAIN), FIREFOX_NAME, 300L),
+                        Posten(seitenSchluessel(ff, "klein-beispiel.de"), "klein-beispiel.de", 180L),
                         Posten(ff, "Firefox", 120L),
                         Posten("com.beispiel.chat", "Chat", 900L),
                     ),
@@ -233,22 +234,38 @@ class DiskretGeraetTest {
         a.findViewById<View>(R.id.reiter_tag).performClick()
         warten()
         val liste = a.findViewById<ViewGroup>(R.id.app_liste)
-        fun namen() = (0 until liste.childCount).map { liste.getChildAt(it).findViewById<TextView>(R.id.name).text.toString() }
-        fun zeiten() = (0 until liste.childCount).map { liste.getChildAt(it).findViewById<TextView>(R.id.zeit).text.toString() }
+        fun kinder() = (0 until liste.childCount).map { liste.getChildAt(it) }
+        fun zeilen() = kinder().filter { it.findViewById<TextView>(R.id.name) != null }
+        fun zeile(name: String) = zeilen().first { it.findViewById<TextView>(R.id.name).text == name }
+        fun namen() = zeilen().map { it.findViewById<TextView>(R.id.name).text.toString() }
+        fun zeiten() = zeilen().map { it.findViewById<TextView>(R.id.zeit).text.toString() }
+        fun titel() = kinder().filter { it.id == R.id.teil_titel }.map { (it as TextView).text.toString() }
         assertEquals(listOf("Firefox", "Chat"), namen())
-        assertEquals(View.GONE, a.findViewById<View>(R.id.teile_titel).visibility)
-        (0 until liste.childCount).map { liste.getChildAt(it) }.first { it.findViewById<TextView>(R.id.name).text == "Firefox" }.performClick()
+        assertTrue(titel().isEmpty())
+        zeile("Firefox").performClick()
         warten()
-        assertEquals(View.VISIBLE, a.findViewById<View>(R.id.teile_titel).visibility)
-        assertEquals("Darin", a.findViewById<TextView>(R.id.teile_titel).text.toString())
-        assertEquals(listOf("beispiel-porno.de", "anderes-beispiel.xxx", "Ohne Namen (Suche, neuer Tab, privat)", "Firefox selbst"), namen())
-        assertEquals(listOf("30 Min.", "10 Min.", "5 Min.", "2 Min."), zeiten())
-        assertTrue((0 until liste.childCount).none { liste.getChildAt(it).isClickable })
+        // Erst „Diskret“, dann „Übrige“ – Tobi, 8.12.: „Manche davon sind garkeine porno seiten“.
+        assertEquals(listOf("Diskret", "Übrige"), titel())
+        assertEquals(listOf("beispiel-porno.de", "anderes-beispiel.xxx", "Ohne Namen (Suche, neuer Tab, privat)", "klein-beispiel.de", "Firefox selbst"), namen())
+        assertEquals(listOf("30 Min.", "10 Min.", "5 Min.", "3 Min.", "2 Min."), zeiten())
+        assertEquals(listOf("klein-beispiel.de"), zeilen().filter { it.isClickable }.map { it.findViewById<TextView>(R.id.name).text.toString() })
+        // Eine übrige Seite als diskret führen: Rückfrage, dann steht sie unter „Diskret“ – auch im Verlauf.
+        zeile("klein-beispiel.de").performClick()
+        val frage = ShadowAlertDialog.getLatestAlertDialog()
+        assertEquals("„klein-beispiel.de“ als diskret führen?", shadowOf(frage).title.toString())
+        frage.getButton(DialogInterface.BUTTON_POSITIVE).performClick()
+        warten()
+        assertEquals(setOf("klein-beispiel.de"), Verborgen(kontext).eigene())
+        assertEquals(listOf("beispiel-porno.de", "anderes-beispiel.xxx", "klein-beispiel.de", "Ohne Namen (Suche, neuer Tab, privat)", "Firefox selbst"), namen())
+        assertTrue(zeilen().none { it.isClickable })
+        val diskretBis = kinder().indexOfFirst { it.id == R.id.teil_titel && (it as TextView).text == "Übrige" }
+        assertTrue(kinder().indexOf(zeile("klein-beispiel.de")) < diskretBis)
+        assertTrue(Verlauf(kontext).lesen(heute)!!.posten.any { it.schluessel == seitenSchluessel(ff, diskret("klein-beispiel.de")) })
         // Zurück zur Liste: wieder nur „Firefox“.
         a.findViewById<View>(R.id.alle_apps).performClick()
         warten()
         assertEquals(listOf("Firefox", "Chat"), namen())
-        assertEquals(View.GONE, a.findViewById<View>(R.id.teile_titel).visibility)
+        assertTrue(titel().isEmpty())
     }
 
     /** Eine Dating-App aus Androids Ereignissen steht im Widget nur unter „Sonstiges“. */
