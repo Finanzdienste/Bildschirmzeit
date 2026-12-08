@@ -2029,6 +2029,11 @@ spricht mit dem echten Supabase oder GitHub (`Netz.gesperrt`).
   produktiv, unproduktiv“, v36). 297 Prüfungen grün, Lint ohne Fehler;
   Prüfsumme gleich dem `digest`, Zertifikat `bc6f91b9…759e`, versionCode 36,
   dieselben 14 Rechte.
+- 8.12.2026: Release **v37** (Fassung 1.37, aus 4c6f86a) – „Firefox“
+  antippen zeigt unter „Darin“ jede Seite mit Namen, auch die diskreten
+  (Abschnitt „Diskret“, v37); im Widget und in der Liste weiter nur
+  „Firefox“. 299 Prüfungen grün, Lint ohne Fehler; Prüfsumme gleich dem
+  `digest`, Zertifikat `bc6f91b9…759e`, versionCode 37, dieselben 14 Rechte.
 - Noch nicht auf dem S24 ausprobiert: Größen des Startbildschirms, Akku-
   Verhalten von One UI (ob es die App trotz Widget schlafen legt), ob
   Chrome den Verbinden-Link in der installierten Web-App oder als Tab
