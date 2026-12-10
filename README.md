@@ -2084,6 +2084,12 @@ spricht mit dem echten Supabase oder GitHub (`Netz.gesperrt`).
   Erkennung kennt sieben Seiten aus Tobis Liste mehr (Abschnitt „Diskret“,
   v38). 300 Prüfungen grün, Lint ohne Fehler; Prüfsumme gleich dem `digest`,
   Zertifikat `bc6f91b9…759e`, versionCode 38, dieselben 14 Rechte.
+- 10.12.2026: Release **v39** (Fassung 1.39, aus 1289905) – Linie „Ø 7
+  Tage“ im Diagramm und der Trend zur Vorwoche (Abschnitt „Statistik“,
+  v39); gleich danach **v40** (Fassung 1.40, aus cb97bb9) mit der kürzeren
+  Zeile „Ø 7 Tage: …“, die auf dem S24 nicht mehr umbricht. 301 Prüfungen
+  grün, Lint ohne Fehler; v40: Prüfsumme gleich dem `digest`, Zertifikat
+  `bc6f91b9…759e`, versionCode 40, dieselben 14 Rechte.
 - Noch nicht auf dem S24 ausprobiert: Größen des Startbildschirms, Akku-
   Verhalten von One UI (ob es die App trotz Widget schlafen legt), ob
   Chrome den Verbinden-Link in der installierten Web-App oder als Tab
