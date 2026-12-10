@@ -131,6 +131,9 @@ class AppStatistikTest {
         assertEquals("16. Okt. – 14. Nov.", a.text(R.id.zeitraum_titel))
         assertEquals("Daten seit 3. Nov.\nKeine Daten: 7.–8. Nov.", a.text(R.id.luecken))
         assertTrue(a.text(R.id.schnitt).lines().first().endsWith("· 10 von 12 Tagen mit Daten"))
+        // Der Trend (Tobi, 10.12.): eine Zeile darunter und die Linie im Diagramm.
+        assertTrue(a.text(R.id.schnitt), a.text(R.id.schnitt).lines()[1].matches(Regex("Ø letzte 7 Tage: .+ \\((wie die Vorwoche|[+\u2212].+ zur Vorwoche)\\)")))
+        assertTrue(a.findViewById<View>(R.id.balken).contentDescription.toString().contains(". Ø der letzten 7 Tage zuletzt "))
         // Zurück in den Oktober: dort keine Daten, und weiter zurück geht es nicht.
         a.findViewById<View>(R.id.zurueck).performClick()
         warten()

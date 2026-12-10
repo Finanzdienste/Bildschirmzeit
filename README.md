@@ -886,6 +886,28 @@ Sicherung) und ist jetzt grün.
 aufhebt (AOSP: zehn Tage – „Daten seit“ sagt es nach dem ersten Start), wie
 die Statistik in Tobis Hand aussieht.
 
+**v39 – Ø der letzten 7 Tage als Linie** (Tobi, 10.12., mit einem Screenshot
+des Monats: „Geil wäre wenn man sone durchschnittslinie sehen würde also iwas
+woraus ein Trend ableitbar ist oder so“):
+- **Vorher** gab es nur die Balken und „Ø je Tag“ über den ganzen Zeitraum –
+  ob es rauf oder runter geht, sah man nicht.
+- **Jetzt** liegt in Woche und Monat über den Balken eine Linie in der
+  Textfarbe: je Tag der Ø der letzten 7 vollen Tage bis dahin
+  (`Auswertung.trend`, `Balken.trendZeichnen`, Legende „Ø 7 Tage“ oben
+  rechts). Heute zählt nie (der Tag ist noch nicht vorbei, sonst sänke die
+  Linie jeden Morgen), Tage ohne Daten auch nicht; mit weniger als 3 Tagen
+  im Fenster gibt es keinen Punkt. Darunter steht der Trend in Worten: „Ø
+  letzte 7 Tage: 4 Std. 12 Min. (−46 Min. zur Vorwoche)“ (`trendText`; unter
+  einer Minute Unterschied „wie die Vorwoche“). Beides folgt der Ansicht
+  (Alle, Produktiv, Unproduktiv) und einer gewählten App. Dafür liest die
+  Statistik 7 Tage vor dem Zeitraum mit. TalkBack sagt am Diagramm, wo die
+  Linie zuletzt steht.
+Geprüft: `StatistikTest.trendLinieUndTrendText` (Werte je Tag nachgerechnet,
+Lücke, heute, gefiltert, zu wenig Tage), `datenSeitUndLueckenImMonat`,
+`AppStatistikTest` (Zeile und Diagramm in der App, ohne Netz); gegen v38 rot.
+
+![Monat mit der Linie „Ø 7 Tage“, dunkel](docs/vorschau-app-monat-dunkel.png)
+
 ## Eine App allein (nächstes Release)
 
 > „Ich will auch auf ne eigene App klicken und dann deren verteilung zb über

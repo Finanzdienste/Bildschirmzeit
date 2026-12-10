@@ -462,7 +462,8 @@ class MainActivity : Activity(), UpdateBeobachter {
         val heute = heute()
         val nr = ++auftrag
         faeden.execute {
-            val tage = verlauf.lesen(z.von, minOf(z.bis, heute))
+            // Sieben Tage vor dem Zeitraum dazu: für die 7-Tage-Linie am Anfang und den Vergleich mit der Woche davor.
+            val tage = verlauf.lesen(z.von.minusDays(7), minOf(z.bis, heute))
             val v = Verborgen(applicationContext)
             val a = auswerten(z, tage, heute, verlauf.erster(), nur, v::ist, v::app, Unproduktiv(applicationContext)::ist, f)
             imVordergrund {
@@ -490,7 +491,7 @@ class MainActivity : Activity(), UpdateBeobachter {
         val balken = findViewById<Balken>(R.id.balken)
         if (z.reiter != Reiter.TAG && !ohneAlles) {
             balken.visibility = View.VISIBLE
-            balken.setzen(a.tage, a.heute)
+            balken.setzen(a.tage, a.heute, a.trend)
         } else {
             balken.visibility = View.GONE
         }

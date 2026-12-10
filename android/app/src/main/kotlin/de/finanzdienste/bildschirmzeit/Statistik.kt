@@ -1,6 +1,7 @@
 package de.finanzdienste.bildschirmzeit
 
 import java.time.LocalDate
+import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /*
@@ -119,6 +120,15 @@ data class Auswertung(
     val diskreteTeile: List<Posten> = emptyList(),
     /** Der Rest darin – kleine Seiten, „Ohne Namen …“, „Firefox selbst“. */
     val uebrigeTeile: List<Posten> = emptyList(),
+    /**
+     * Je Tag des Zeitraums (wie `tage`) der Ø der letzten 7 vollen Tage bis
+     * dahin – die Linie im Diagramm. Heute und Tage ohne Daten zählen nicht;
+     * null: weniger als 3 Tage mit Daten im Fenster, heute oder später.
+     */
+    val trend: List<Long?> = emptyList(),
+    /** Ø der letzten 7 vollen Tage bis zum Ende des Zeitraums, und der 7 davor (null: weniger als 3 Tage mit Daten). */
+    val letzte7: Long? = null,
+    val davor7: Long? = null,
 ) {
     /** Alles, was in der gewählten App steckt: erst das Diskrete, dann der Rest. */
     val teile: List<Posten> get() = diskreteTeile + uebrigeTeile
@@ -183,16 +193,24 @@ fun auswerten(
     // „Firefox“ kann so in beiden Ansichten stehen, je mit seinem Teil.
     fun zaehlt(p: Posten): Boolean = filter == WidgetFilter.ALLE ||
         (p.sekunden > 0L && unproduktiv(einstufungsSchluessel(p, firefox, appVerborgen)) == (filter == WidgetFilter.UNPRODUKTIV))
-    val tage = z.tage.map { d ->
-        val tag = verlauf[d]
-        when {
-            d > heute -> Tageswert(d, null, zukunft = true)
-            tag == null -> Tageswert(d, null)
-            nur == null && filter == WidgetFilter.ALLE -> Tageswert(d, tag.gesamt)
-            nur == null -> Tageswert(d, tag.posten.filter { zaehlt(it) }.sumOf { it.sekunden })
-            else -> Tageswert(d, tag.posten.filter { gruppe(it.schluessel, it.name) == nur && zaehlt(it) }.sumOf { it.sekunden })
+    /** Die Zeit eines Tages, wie die Balken sie zeigen (gefiltert, eine App); null: keine Daten. Auch für Tage vor dem Zeitraum. */
+    fun tageswert(d: LocalDate): Long? {
+        val tag = verlauf[d] ?: return null
+        return when {
+            nur == null && filter == WidgetFilter.ALLE -> tag.gesamt
+            nur == null -> tag.posten.filter { zaehlt(it) }.sumOf { it.sekunden }
+            else -> tag.posten.filter { gruppe(it.schluessel, it.name) == nur && zaehlt(it) }.sumOf { it.sekunden }
         }
     }
+    val tage = z.tage.map { d -> if (d > heute) Tageswert(d, null, zukunft = true) else Tageswert(d, tageswert(d)) }
+    // Ø der letzten 7 vollen Tage – Tobi, 10.12.: „Geil wäre wenn man sone durchschnittslinie sehen würde also iwas
+    // woraus ein Trend ableitbar ist oder so“. Heute zählt nie (sonst sänke die Linie jeden Morgen), Lücken auch nicht.
+    fun schnitt7(ende: LocalDate): Long? {
+        val werte = (0L..6L).map { ende.minusDays(it) }.filter { it < heute }.mapNotNull { tageswert(it) }
+        return if (werte.size >= 3) (werte.sum().toDouble() / werte.size).roundToLong() else null
+    }
+    val trend = z.tage.map { d -> if (d >= heute) null else schnitt7(d) }
+    val ende = minOf(z.bis, heute.minusDays(1))
     val gruppiert = HashMap<String, Long>()
     val gezeigt = HashMap<String, Long>()
     for ((k, s) in summe) {
@@ -222,7 +240,10 @@ fun auswerten(
     // Unproduktiv nach den Posten jedes Tages (eine kleine Seite nach ihrer Domain, wie im Widget).
     val roh = z.tage.filter { it <= heute }.flatMap { verlauf[it]?.posten.orEmpty() }
     val u = unproduktivSekunden(roh, unproduktiv, appVerborgen, firefox)
-    return Auswertung(z, heute, tage, apps, datenSeit, nur, alle.sumOf { it.sekunden }, u, nur?.let(unproduktiv) == true, filter, teile(true), teile(false))
+    return Auswertung(
+        z, heute, tage, apps, datenSeit, nur, alle.sumOf { it.sekunden }, u, nur?.let(unproduktiv) == true, filter,
+        teile(true), teile(false), trend, schnitt7(ende), schnitt7(ende.minusDays(7)),
+    )
 }
 
 /**
@@ -275,6 +296,7 @@ fun schnittText(a: Auswertung): String? {
         }
         zeilen += if (a.belegt < a.vergangen) "$text · ${a.belegt} von ${a.vergangen} Tagen mit Daten" else text
     }
+    trendText(a)?.let { zeilen += it }
     if (a.nur != null && a.alle > 0L && a.gesamt > 0L) zeilen += "${anteilText(a.gesamt, a.alle)} deiner Bildschirmzeit"
     // Wie im Widget „davon unproduktiv“ (hier nur, wenn es etwas gibt); eine gewählte App sagt, ob sie zählt.
     if (a.nur == null && a.filter == WidgetFilter.ALLE && a.unproduktiv > 0L && a.gesamt > 0L) {
@@ -284,6 +306,31 @@ fun schnittText(a: Auswertung): String? {
     }
     if (a.nur != null && a.nurUnproduktiv) zeilen += "zählt als unproduktiv"
     return zeilen.takeIf { it.isNotEmpty() }?.joinToString("\n")
+}
+
+/**
+ * Der Trend in Worten, bei Woche und Monat: „Ø letzte 7 Tage: 4 Std. 12 Min.
+ * (−46 Min. zur Vorwoche)“ – volle Tage, wie die Linie im Diagramm (Tobi,
+ * 10.12.: „… iwas woraus ein Trend ableitbar ist“). Unter weniger als einer
+ * Minute Unterschied „(wie die Vorwoche)“; ohne genug Tage davor nur der Ø.
+ */
+fun trendText(a: Auswertung): String? {
+    val l7 = a.letzte7 ?: return null
+    if (a.zeitraum.reiter == Reiter.TAG) return null
+    val wofuer = when {
+        a.nur != null || a.filter == WidgetFilter.ALLE -> ""
+        a.filter == WidgetFilter.PRODUKTIV -> " produktiv"
+        else -> " unproduktiv"
+    }
+    val vergleich = a.davor7?.let { d7 ->
+        val diff = l7 - d7
+        when {
+            abs(diff) < 60L -> " (wie die Vorwoche)"
+            diff > 0L -> " (+${summeText(diff)} zur Vorwoche)"
+            else -> " (\u2212${summeText(-diff)} zur Vorwoche)"
+        }
+    }.orEmpty()
+    return "Ø letzte 7 Tage$wofuer: ${summeText(l7)}$vergleich"
 }
 
 /**

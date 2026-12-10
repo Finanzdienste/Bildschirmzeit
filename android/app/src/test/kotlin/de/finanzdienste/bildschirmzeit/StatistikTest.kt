@@ -160,7 +160,8 @@ class StatistikTest {
         assertEquals("Daten seit 3. Nov.\nKeine Daten: 7.–8. Nov., 11. Nov.", lueckenText(a))
         assertEquals(10, a.belegt)
         assertEquals("ab dem 3.11.: die Tage davor zählen nicht als fehlend", 13, a.vergangen)
-        assertEquals("Ø je Tag 1 Std. 31 Min. · 10 von 13 Tagen mit Daten", schnittText(a))
+        // Darunter der Trend (seit v39): 9.–14.11. ohne den 11. gegen 3.–6.11.
+        assertEquals("Ø je Tag 1 Std. 31 Min. · 10 von 13 Tagen mit Daten\nØ letzte 7 Tage: 1 Std. 56 Min. (+1 Std. 11 Min. zur Vorwoche)", schnittText(a))
         // Ein Tag vor dem Beginn des Verlaufs: „keine Daten“ und seit wann es welche gibt.
         val tag = auswerten(Zeitraum.um(Reiter.TAG, LocalDate.of(2026, 11, 1)), verlauf, heute, seit)
         assertEquals("keine Daten", gesamtText(tag))
@@ -239,5 +240,62 @@ class StatistikTest {
         assertEquals("5 Min.", gesamtText(amTag))
         assertEquals("20\u00A0% deiner Bildschirmzeit", schnittText(amTag))
         assertNull(schnittText(auswerten(Zeitraum.um(Reiter.TAG, mo), verlauf, mo, mo)))
+    }
+
+    /**
+     * Tobi, 10.12.: „Geil wäre wenn man sone durchschnittslinie sehen würde also
+     * iwas woraus ein Trend ableitbar ist oder so“ – je Tag der Ø der letzten 7
+     * vollen Tage (die Linie im Diagramm), darunter „Ø letzte 7 Tage: … (−… zur
+     * Woche davor)“. Heute zählt nie, Lücken auch nicht. Gegen v38 rot.
+     */
+    @Test
+    fun trendLinieUndTrendText() {
+        val heute = LocalDate.of(2026, 12, 10)
+        val std = 3600L
+        val verlauf = HashMap<LocalDate, Tag>()
+        fun tag(d: LocalDate, s: Long, extra: List<Posten> = emptyList()) {
+            verlauf[d] = Tag(d, sortiert(listOf(Posten("com.beispiel.chat", "Chat", s)) + extra), fertig = d < heute)
+        }
+        // 20.11.–3.12. je 5 Std., 4.12. ohne Daten, 5.–9.12. je 3 Std., heute erst 1 Std.
+        var d = LocalDate.of(2026, 11, 20)
+        while (d <= LocalDate.of(2026, 12, 3)) {
+            tag(d, 5 * std)
+            d = d.plusDays(1)
+        }
+        for (t in 5..9) tag(LocalDate.of(2026, 12, t), 3 * std)
+        tag(heute, std)
+        val seit = LocalDate.of(2026, 11, 20)
+        val woche = auswerten(Zeitraum.um(Reiter.WOCHE, heute), verlauf, heute, seit)
+        // 4.12.: 28.11.–3.12. (6 Tage à 5 Std.) … 9.12.: 3.12. und 5.–9.12. → (5 + 5 × 3) / 6 Std.; heute keiner.
+        assertEquals(listOf(5 * std, 16800L, 15600L, 4 * std, 13200L, 12000L, null), woche.trend)
+        assertEquals(12000L, woche.letzte7)
+        assertEquals(5 * std, woche.davor7)
+        assertEquals(
+            "Ø je Tag 2 Std. 40 Min. · 6 von 7 Tagen mit Daten\nØ letzte 7 Tage: 3 Std. 20 Min. (\u22121 Std. 40 Min. zur Vorwoche)",
+            schnittText(woche),
+        )
+        // Im Monat dieselben Tage, nur mehr davon; am Tag keine Zeile.
+        val monat = auswerten(Zeitraum.um(Reiter.MONAT, heute), verlauf, heute, seit)
+        assertEquals(30, monat.trend.size)
+        assertEquals(woche.trend, monat.trend.takeLast(7))
+        assertNull(trendText(auswerten(Zeitraum.um(Reiter.TAG, heute), verlauf, heute, seit)))
+        // Gefiltert wie die Ansicht: nur das Unproduktive (YouTube am 8. und 9.12. je 30 Min.).
+        tag(LocalDate.of(2026, 12, 8), 3 * std, listOf(Posten("com.google.android.youtube", "YouTube", 1800L)))
+        tag(LocalDate.of(2026, 12, 9), 3 * std, listOf(Posten("com.google.android.youtube", "YouTube", 1800L)))
+        val un = auswerten(Zeitraum.um(Reiter.WOCHE, heute), verlauf, heute, seit, unproduktiv = { UnproduktivRegeln.vorgabe(it) }, filter = WidgetFilter.UNPRODUKTIV)
+        assertEquals(600L, un.letzte7)
+        assertEquals(0L, un.davor7)
+        assertEquals("Ø letzte 7 Tage unproduktiv: 10 Min. (+10 Min. zur Vorwoche)", trendText(un))
+        // Fast gleich: „wie die Vorwoche“; zu wenig Tage: keine Zeile.
+        assertEquals("Ø letzte 7 Tage: 5 Std. (wie die Vorwoche)", trendText(woche.copy(letzte7 = 5 * std + 30L, davor7 = 5 * std)))
+        assertEquals("Ø letzte 7 Tage: 5 Std.", trendText(woche.copy(letzte7 = 5 * std, davor7 = null)))
+        val kurz = mapOf(heute.minusDays(2) to Tag(heute.minusDays(2), listOf(Posten("a.b", "A", 60L)), fertig = true), heute.minusDays(1) to Tag(heute.minusDays(1), listOf(Posten("a.b", "A", 60L)), fertig = true))
+        val wenig = auswerten(Zeitraum.um(Reiter.WOCHE, heute), kurz, heute, heute.minusDays(2))
+        assertNull(wenig.letzte7)
+        assertTrue(wenig.trend.all { it == null })
+        assertNull(trendText(wenig))
+        // TalkBack: wohin die Linie zuletzt zeigt.
+        assertEquals(". Ø der letzten 7 Tage zuletzt 3 Std. 20 Min.", Balken.trendBeschreibung(woche.trend))
+        assertEquals("", Balken.trendBeschreibung(listOf(null, null)))
     }
 }

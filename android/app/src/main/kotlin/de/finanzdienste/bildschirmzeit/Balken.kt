@@ -22,10 +22,14 @@ import kotlin.math.min
  * Ein Tag ohne Daten bekommt einen kleinen leeren Kreis statt eines Balkens –
  * nie eine 0; ein Tag mit Daten, aber ganz ohne Nutzung, einen flachen Strich
  * auf der Grundlinie (sonst sähe er aus wie ein Tag, der erst kommt). Ein Tipp
- * auf einen Tag ruft `beiTipp` (die App zeigt ihn im Reiter Tag).
+ * auf einen Tag ruft `beiTipp` (die App zeigt ihn im Reiter Tag). Darüber die
+ * Linie „Ø 7 Tage“ (Auswertung.trend; Tobi, 10.12.: „Geil wäre wenn man sone
+ * durchschnittslinie sehen würde also iwas woraus ein Trend ableitbar ist“) in
+ * der Textfarbe, mit Lücken, wo es keinen Ø gibt.
  */
 class Balken @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private var werte: List<Tageswert> = emptyList()
+    private var trend: List<Long?> = emptyList()
     private var heute: LocalDate = LocalDate.MIN
 
     /** Wird mit dem angetippten Tag gerufen (nur Tage bis heute). */
@@ -47,14 +51,23 @@ class Balken @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
     private val schrift = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11f, resources.displayMetrics)
     }
+    private val trendFarbe = context.getColor(R.color.text)
+    private val trendLinie = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f * dichte
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val trendPfad = Path()
     private val pfad = Path()
     private val rechteck = RectF()
     private var tippX = -1f
 
-    fun setzen(werte: List<Tageswert>, heute: LocalDate) {
+    fun setzen(werte: List<Tageswert>, heute: LocalDate, trend: List<Long?> = emptyList()) {
         this.werte = werte
+        this.trend = if (trend.size == werte.size) trend else emptyList()
         this.heute = heute
-        contentDescription = beschreibung(werte, heute)
+        contentDescription = beschreibung(werte, heute) + trendBeschreibung(this.trend)
         invalidate()
     }
 
@@ -123,6 +136,37 @@ class Balken @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
                 canvas.drawText(beschriftung, mitte, height - 4 * dichte, schrift)
             }
         }
+        trendZeichnen(canvas, links, platz, unten, oben, decke)
+    }
+
+    /** Die Linie „Ø 7 Tage“ über den Balken, oben rechts ihre Legende; Lücken, wo es keinen Ø gibt. */
+    private fun trendZeichnen(canvas: Canvas, links: Float, platz: Float, unten: Float, oben: Float, decke: Float) {
+        if (trend.none { it != null }) return
+        trendLinie.color = ColorUtils.setAlphaComponent(trendFarbe, 0xD9)
+        trendPfad.reset()
+        var offen = false
+        for ((i, t) in trend.withIndex()) {
+            if (t == null) {
+                offen = false
+                continue
+            }
+            val x = links + platz * (i + 0.5f)
+            val y = unten - (unten - oben) * t / decke
+            if (offen) trendPfad.lineTo(x, y) else trendPfad.moveTo(x, y)
+            // Ein einzelner Punkt (davor und danach kein Ø): ein kurzer Strich, sonst sähe man ihn nicht.
+            if (!offen && trend.getOrNull(i + 1) == null) trendPfad.lineTo(x + 0.01f, y)
+            offen = true
+        }
+        canvas.drawPath(trendPfad, trendLinie)
+        // Legende oben rechts: ein Stück Linie und „Ø 7 Tage“.
+        schrift.color = leise
+        schrift.typeface = Typeface.DEFAULT
+        schrift.textAlign = Paint.Align.RIGHT
+        val text = "Ø 7 Tage"
+        val y = schrift.textSize
+        canvas.drawText(text, width.toFloat(), y, schrift)
+        val ende = width - schrift.measureText(text) - 6 * dichte
+        canvas.drawLine(ende - 14 * dichte, y - schrift.textSize * 0.35f, ende, y - schrift.textSize * 0.35f, trendLinie)
     }
 
     /** Woche: jeder Tag („Mo“); Monat: jeder siebte Tag ab dem ersten des Zeitraums („25.“, „1.“, …). */
@@ -132,7 +176,7 @@ class Balken @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
         else -> null
     }
 
-    private fun groesster(): Long = max(1L, werte.maxOfOrNull { it.sekunden ?: 0L } ?: 0L)
+    private fun groesster(): Long = max(1L, max(werte.maxOfOrNull { it.sekunden ?: 0L } ?: 0L, trend.maxOfOrNull { it ?: 0L } ?: 0L))
 
     /** Die Werte der Linien: Vielfache der Stufe bis zum größten Tag. */
     private fun linien(): List<Long> {
@@ -192,6 +236,9 @@ class Balken @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
             sekunden % 3600 == 0L -> "${sekunden / 3600} Std."
             else -> kurzText(sekunden)
         }
+
+        /** Für TalkBack: wohin die Linie zuletzt zeigt („. Ø der letzten 7 Tage zuletzt 4 Std. 12 Min.“). */
+        fun trendBeschreibung(trend: List<Long?>): String = trend.lastOrNull { it != null }?.let { ". Ø der letzten 7 Tage zuletzt ${summeText(it)}" }.orEmpty()
 
         /** Für TalkBack: jeder Tag mit Zeit oder „keine Daten“. */
         fun beschreibung(werte: List<Tageswert>, heute: LocalDate): String = werte.filter { !it.zukunft }.joinToString(", ") {
