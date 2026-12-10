@@ -309,7 +309,7 @@ fun schnittText(a: Auswertung): String? {
 }
 
 /**
- * Der Trend in Worten, bei Woche und Monat: „Ø letzte 7 Tage: 4 Std. 12 Min.
+ * Der Trend in Worten, bei Woche und Monat: „Ø 7 Tage: 4 Std. 12 Min.
  * (−46 Min. zur Vorwoche)“ – volle Tage, wie die Linie im Diagramm (Tobi,
  * 10.12.: „… iwas woraus ein Trend ableitbar ist“). Unter weniger als einer
  * Minute Unterschied „(wie die Vorwoche)“; ohne genug Tage davor nur der Ø.
@@ -330,7 +330,7 @@ fun trendText(a: Auswertung): String? {
             else -> " (\u2212${summeText(-diff)} zur Vorwoche)"
         }
     }.orEmpty()
-    return "Ø letzte 7 Tage$wofuer: ${summeText(l7)}$vergleich"
+    return "Ø 7 Tage$wofuer: ${summeText(l7)}$vergleich"
 }
 
 /**

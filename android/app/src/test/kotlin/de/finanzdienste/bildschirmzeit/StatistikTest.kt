@@ -161,7 +161,7 @@ class StatistikTest {
         assertEquals(10, a.belegt)
         assertEquals("ab dem 3.11.: die Tage davor zählen nicht als fehlend", 13, a.vergangen)
         // Darunter der Trend (seit v39): 9.–14.11. ohne den 11. gegen 3.–6.11.
-        assertEquals("Ø je Tag 1 Std. 31 Min. · 10 von 13 Tagen mit Daten\nØ letzte 7 Tage: 1 Std. 56 Min. (+1 Std. 11 Min. zur Vorwoche)", schnittText(a))
+        assertEquals("Ø je Tag 1 Std. 31 Min. · 10 von 13 Tagen mit Daten\nØ 7 Tage: 1 Std. 56 Min. (+1 Std. 11 Min. zur Vorwoche)", schnittText(a))
         // Ein Tag vor dem Beginn des Verlaufs: „keine Daten“ und seit wann es welche gibt.
         val tag = auswerten(Zeitraum.um(Reiter.TAG, LocalDate.of(2026, 11, 1)), verlauf, heute, seit)
         assertEquals("keine Daten", gesamtText(tag))
@@ -245,7 +245,7 @@ class StatistikTest {
     /**
      * Tobi, 10.12.: „Geil wäre wenn man sone durchschnittslinie sehen würde also
      * iwas woraus ein Trend ableitbar ist oder so“ – je Tag der Ø der letzten 7
-     * vollen Tage (die Linie im Diagramm), darunter „Ø letzte 7 Tage: … (−… zur
+     * vollen Tage (die Linie im Diagramm), darunter „Ø 7 Tage: … (−… zur
      * Woche davor)“. Heute zählt nie, Lücken auch nicht. Gegen v38 rot.
      */
     @Test
@@ -271,7 +271,7 @@ class StatistikTest {
         assertEquals(12000L, woche.letzte7)
         assertEquals(5 * std, woche.davor7)
         assertEquals(
-            "Ø je Tag 2 Std. 40 Min. · 6 von 7 Tagen mit Daten\nØ letzte 7 Tage: 3 Std. 20 Min. (\u22121 Std. 40 Min. zur Vorwoche)",
+            "Ø je Tag 2 Std. 40 Min. · 6 von 7 Tagen mit Daten\nØ 7 Tage: 3 Std. 20 Min. (\u22121 Std. 40 Min. zur Vorwoche)",
             schnittText(woche),
         )
         // Im Monat dieselben Tage, nur mehr davon; am Tag keine Zeile.
@@ -285,10 +285,10 @@ class StatistikTest {
         val un = auswerten(Zeitraum.um(Reiter.WOCHE, heute), verlauf, heute, seit, unproduktiv = { UnproduktivRegeln.vorgabe(it) }, filter = WidgetFilter.UNPRODUKTIV)
         assertEquals(600L, un.letzte7)
         assertEquals(0L, un.davor7)
-        assertEquals("Ø letzte 7 Tage unproduktiv: 10 Min. (+10 Min. zur Vorwoche)", trendText(un))
+        assertEquals("Ø 7 Tage unproduktiv: 10 Min. (+10 Min. zur Vorwoche)", trendText(un))
         // Fast gleich: „wie die Vorwoche“; zu wenig Tage: keine Zeile.
-        assertEquals("Ø letzte 7 Tage: 5 Std. (wie die Vorwoche)", trendText(woche.copy(letzte7 = 5 * std + 30L, davor7 = 5 * std)))
-        assertEquals("Ø letzte 7 Tage: 5 Std.", trendText(woche.copy(letzte7 = 5 * std, davor7 = null)))
+        assertEquals("Ø 7 Tage: 5 Std. (wie die Vorwoche)", trendText(woche.copy(letzte7 = 5 * std + 30L, davor7 = 5 * std)))
+        assertEquals("Ø 7 Tage: 5 Std.", trendText(woche.copy(letzte7 = 5 * std, davor7 = null)))
         val kurz = mapOf(heute.minusDays(2) to Tag(heute.minusDays(2), listOf(Posten("a.b", "A", 60L)), fertig = true), heute.minusDays(1) to Tag(heute.minusDays(1), listOf(Posten("a.b", "A", 60L)), fertig = true))
         val wenig = auswerten(Zeitraum.um(Reiter.WOCHE, heute), kurz, heute, heute.minusDays(2))
         assertNull(wenig.letzte7)

@@ -896,8 +896,9 @@ woraus ein Trend ableitbar ist oder so“):
   (`Auswertung.trend`, `Balken.trendZeichnen`, Legende „Ø 7 Tage“ oben
   rechts). Heute zählt nie (der Tag ist noch nicht vorbei, sonst sänke die
   Linie jeden Morgen), Tage ohne Daten auch nicht; mit weniger als 3 Tagen
-  im Fenster gibt es keinen Punkt. Darunter steht der Trend in Worten: „Ø
-  letzte 7 Tage: 4 Std. 12 Min. (−46 Min. zur Vorwoche)“ (`trendText`; unter
+  im Fenster gibt es keinen Punkt. Darunter steht der Trend in Worten, so
+  benannt wie die Legende: „Ø 7 Tage: 4 Std. 12 Min. (−46 Min. zur
+  Vorwoche)“ – kurz genug für eine Zeile auf dem S24 (`trendText`; unter
   einer Minute Unterschied „wie die Vorwoche“). Beides folgt der Ansicht
   (Alle, Produktiv, Unproduktiv) und einer gewählten App. Dafür liest die
   Statistik 7 Tage vor dem Zeitraum mit. TalkBack sagt am Diagramm, wo die
