@@ -151,6 +151,7 @@ class MainActivity : Activity(), UpdateBeobachter {
         super.onSaveInstanceState(outState)
         outState.putString(ZUSTAND_REITER, reiter.name)
         outState.putString(ZUSTAND_BIS, zeitraum.bis.toString())
+        outState.putString(ZUSTAND_VON, zeitraum.von.toString())
         outState.putString(ZUSTAND_AM, gewaehltAm.toString())
         outState.putBoolean(ZUSTAND_UPDATE, updateOben)
         vomBalken?.let {
@@ -170,7 +171,10 @@ class MainActivity : Activity(), UpdateBeobachter {
         val am = b.getString(ZUSTAND_AM) ?: return false
         return try {
             reiter = Reiter.von(r)
-            zeitraum = Zeitraum.um(reiter, LocalDate.parse(bis))
+            // Der Anfang mit: Ein im Jahr angetippter Monat beginnt am Ersten, nicht 30 Tage vor seinem Ende.
+            zeitraum = Zeitraum.um(reiter, LocalDate.parse(bis)).let { z ->
+                b.getString(ZUSTAND_VON)?.let { LocalDate.parse(it) }?.takeIf { it <= z.bis }?.let { z.copy(von = it) } ?: z
+            }
             gewaehltAm = LocalDate.parse(am)
             updateOben = b.getBoolean(ZUSTAND_UPDATE)
             vomBalken = b.getString(ZUSTAND_BALKEN_BIS)?.let { Zeitraum.um(Reiter.von(b.getString(ZUSTAND_BALKEN_REITER)), LocalDate.parse(it)) }
@@ -454,16 +458,20 @@ class MainActivity : Activity(), UpdateBeobachter {
         statistikNeu()
     }
 
-    /** Ein Monat im Jahr angetippt: der Reiter Monat bis zu seinem Ende (höchstens heute). Zurück führt ins Jahr. */
+    /**
+     * Ein Monat im Jahr angetippt: genau dieser Monat im Reiter Monat („1.–30.
+     * Nov.“, der jetzige bis heute) – der Balken war sein Ø, nicht die 30 Tage
+     * bis zu seinem Ende. Zurück führt ins Jahr.
+     */
     internal fun monatZeigen(monat: LocalDate) {
         vomBalken = zeitraum
         reiter = Reiter.MONAT
-        zeitraum = Zeitraum.um(Reiter.MONAT, minOf(monat.withDayOfMonth(monat.lengthOfMonth()), heute()))
+        zeitraum = Zeitraum(Reiter.MONAT, monat.withDayOfMonth(1), minOf(monat.withDayOfMonth(monat.lengthOfMonth()), heute()))
         zurueckPflegen()
         statistikNeu()
     }
 
-    /** Den Zeitraum aus dem Verlauf lesen (im Hintergrund: bis zu 31 kleine Dateien) und zeigen. */
+    /** Den Zeitraum aus dem Verlauf lesen (im Hintergrund: bis zu gut 370 kleine Dateien im Jahr) und zeigen. */
     internal fun statistikNeu(nachher: (() -> Unit)? = null) {
         if (faeden.isShutdown) return
         val z = zeitraum
@@ -1088,6 +1096,7 @@ class MainActivity : Activity(), UpdateBeobachter {
         /** Die Schalter unter den Reitern, in der Reihenfolge von WidgetFilter. */
         private val ANSICHT = listOf(R.id.ansicht_alle to WidgetFilter.ALLE, R.id.ansicht_produktiv to WidgetFilter.PRODUKTIV, R.id.ansicht_unproduktiv to WidgetFilter.UNPRODUKTIV)
         const val ZUSTAND_BIS = "bis"
+        const val ZUSTAND_VON = "von"
         const val ZUSTAND_AM = "gewaehltAm"
         const val ZUSTAND_UPDATE = "updateOben"
         const val ZUSTAND_BALKEN_REITER = "balkenReiter"

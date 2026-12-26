@@ -223,12 +223,13 @@ class AppStatistikTest {
 
     /**
      * Tobi, 26.12.: „Hätte gern ne Jahres Ansicht“ – der vierte Reiter, gemerkt
-     * wie die anderen, ohne Netz; einen Monat antippen öffnet ihn, Zurück führt
-     * ins Jahr.
+     * wie die anderen, ohne Netz; einen Monat antippen öffnet genau diesen
+     * Monat (auch nach dem Drehen), Zurück führt ins Jahr.
      */
     @Test
     fun jahrMitMonaten() {
-        val a = oeffnen().get()
+        val steuerung = oeffnen()
+        val a = steuerung.get()
         a.findViewById<View>(R.id.reiter_jahr).performClick()
         warten()
         assertTrue(a.findViewById<View>(R.id.reiter_jahr).isSelected)
@@ -249,18 +250,35 @@ class AppStatistikTest {
             inhalt.measure(View.MeasureSpec.makeMeasureSpec(breite, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
             inhalt.layout(0, 0, breite, inhalt.measuredHeight)
         }
-        val x = balken.mitteVon(LocalDate.of(2026, 11, 1))!!
-        val y = balken.height / 2f
-        val t = SystemClock.uptimeMillis()
-        balken.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0))
-        balken.dispatchTouchEvent(MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_UP, x, y, 0))
-        warten()
+        fun tippen(monat: LocalDate) {
+            val x = balken.mitteVon(monat)!!
+            val y = balken.height / 2f
+            val t = SystemClock.uptimeMillis()
+            balken.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0))
+            balken.dispatchTouchEvent(MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_UP, x, y, 0))
+            warten()
+        }
+        // Der jetzige Monat bis heute – nicht die 30 Tage bis heute (16. Okt. – 14. Nov.).
+        tippen(LocalDate.of(2026, 11, 1))
         assertTrue(a.findViewById<View>(R.id.reiter_monat).isSelected)
-        assertEquals("16. Okt. – 14. Nov.", a.text(R.id.zeitraum_titel))
+        assertEquals("1.–14. Nov.", a.text(R.id.zeitraum_titel))
+        assertEquals(dauerText(summe(*(3..14).toList().toIntArray())), a.text(R.id.gesamt))
         assertTrue(a.zurueckZumZeitraum())
         warten()
         assertTrue(a.findViewById<View>(R.id.reiter_jahr).isSelected)
         assertEquals("Dez. 2025 – Nov. 2026", a.text(R.id.zeitraum_titel))
+        // Ein ganzer Monat (Oktober, ohne Daten) – und Drehen behält ihn (vorher „2.–31. Okt.“).
+        tippen(LocalDate.of(2026, 10, 1))
+        assertEquals("1.–31. Okt.", a.text(R.id.zeitraum_titel))
+        steuerung.recreate()
+        warten()
+        val b = steuerung.get()
+        assertTrue(b.text(R.id.zeitraum_titel), b.text(R.id.zeitraum_titel).startsWith("1.–31. Okt."))
+        assertTrue(b.findViewById<View>(R.id.reiter_monat).isSelected)
+        assertTrue(b.zurueckZumZeitraum())
+        warten()
+        assertTrue(b.findViewById<View>(R.id.reiter_jahr).isSelected)
+        assertEquals("Dez. 2025 – Nov. 2026", b.text(R.id.zeitraum_titel))
     }
 
     @Test

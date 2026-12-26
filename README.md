@@ -27,6 +27,7 @@ Weitere Vorschauen (mit erfundenen Zahlen, von `VorschauTest` und
 Statistik einer Woche, darunter die Einrichtung und die Update-Karte – hell
 noch nicht eingerichtet, dunkel eingerichtet), `vorschau-app-monat-*.png`
 (ein Monat mit Lücken), `vorschau-app-tag-hell.png` (der Reiter Tag),
+`vorschau-app-jahr-hell.png` (der Reiter Jahr: je Monat ein Balken),
 `vorschau-app-eine-hell.png` / `-dunkel.png` (eine App angetippt: ihre Woche),
 `vorschau-webseiten-dunkel.png` (das Widget mit youtube.com und wikipedia.org
 als eigene Einträge, Kachel der Seiten blau; „Firefox“ samt den kleinen Seiten
@@ -909,7 +910,7 @@ Lücke, heute, gefiltert, zu wenig Tage), `datenSeitUndLueckenImMonat`,
 
 ![Monat mit der Linie „Ø 7 Tage“, dunkel](docs/vorschau-app-monat-dunkel.png)
 
-**v41 – Jahr** (Tobi, 26.12.: „Hätte gern ne Jahres Ansicht“):
+**v41/v42 – Jahr** (Tobi, 26.12.: „Hätte gern ne Jahres Ansicht“):
 - **Vorher** reichten die Reiter bis zum Monat (die 30 Tage bis heute).
 - **Jetzt** ein vierter Reiter „Jahr“: die 12 Monate bis heute, ab dem
   Ersten des ersten („Jan. – Dez. 2026“, übers Jahr „Feb. 2026 – Jan.
@@ -920,8 +921,11 @@ Lücke, heute, gefiltert, zu wenig Tage), `datenSeitUndLueckenImMonat`,
   heute zählt nicht, wie bei der Linie) – Monate verschieden lang oder
   angebrochen bleiben so vergleichbar. Beschriftet „Jan“ … „Dez“ (bei großer
   Schrift nur „J“, „F“, …), der jetzige Monat voll. Ein Tipp auf einen Monat
-  öffnet ihn im Reiter Monat (die 30 Tage bis zu seinem Ende), Zurück führt
-  ins Jahr.
+  öffnet genau diesen Monat im Reiter Monat („1.–30. Nov.“, der jetzige bis
+  heute), Zurück führt ins Jahr; auch nach dem Drehen bleibt es der ganze
+  Monat (der Anfang wird mit gemerkt). In v41 waren es noch die 30 Tage bis
+  zu seinem Ende – beim jetzigen Monat „27. Nov. – 26. Dez.“ statt des
+  Dezembers, dessen Ø der Balken zeigt (v42).
 - Große Zahl, „Ø je Tag“, „davon unproduktiv“ und die Liste wie bei den
   anderen Reitern übers ganze Jahr, die Schalter Alle · Produktiv ·
   Unproduktiv und eine gewählte App ebenso. Keine 7-Tage-Linie und keine
@@ -930,8 +934,9 @@ Lücke, heute, gefiltert, zu wenig Tage), `datenSeitUndLueckenImMonat`,
   Alles aus dem Verlauf auf dem Handy, ohne Netz.
 Geprüft: `StatistikTest.jahr` (Zeitraum, ‹ ›, Titel, Monatsschnitte mit
 Lücke und angebrochenem Monat, kein Trend, „Daten seit …“),
-`AppStatistikTest.jahrMitMonaten` (Reiter, Diagramm, Tipp auf November,
-Zurück ins Jahr); gegen v40 rot.
+`AppStatistikTest.jahrMitMonaten` (Reiter, Diagramm, Tipp auf November und
+Oktober, Drehen, Zurück ins Jahr; gegen v41 rot), `AppVorschauTest.jahrHell`
+(Bild oben); gegen v40 rot.
 
 ## Eine App allein (nächstes Release)
 

@@ -133,6 +133,10 @@ class AppVorschauTest {
     @Test
     fun tagHell() = aufnehmen("app-tag-hell", 0xFFF2F3F6.toInt(), update = update(eingerichtet = true), reiter = Reiter.TAG, nurStatistik = true)
 
+    /** Tobi, 26.12.: „Hätte gern ne Jahres Ansicht“ – je Monat ein Balken; der erfundene Verlauf hat nur den November. */
+    @Test
+    fun jahrHell() = aufnehmen("app-jahr-hell", 0xFFF2F3F6.toInt(), update = update(eingerichtet = true), reiter = Reiter.JAHR, nurStatistik = true)
+
     /** Tobi, 15.11.: „… auf ne eigene App klicken und dann deren verteilung zb über die Woche sehen“. */
     @Test
     fun eineAppHell() = aufnehmen("app-eine-hell", 0xFFF2F3F6.toInt(), update = update(eingerichtet = true), nurStatistik = true, app = "Workout")
