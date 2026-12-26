@@ -25,11 +25,14 @@ import kotlin.math.min
  * auf einen Tag ruft `beiTipp` (die App zeigt ihn im Reiter Tag). Darüber die
  * Linie „Ø 7 Tage“ (Auswertung.trend; Tobi, 10.12.: „Geil wäre wenn man sone
  * durchschnittslinie sehen würde also iwas woraus ein Trend ableitbar ist“) in
- * der Textfarbe, mit Lücken, wo es keinen Ø gibt.
+ * der Textfarbe, mit Lücken, wo es keinen Ø gibt. Im Jahr (`monate`) ist jeder
+ * Balken ein Monat (sein Ø je Tag), beschriftet „Jan“ … „Dez“, der jetzige
+ * voll; ein Tipp ruft `beiTipp` mit dem Ersten des Monats.
  */
 class Balken @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private var werte: List<Tageswert> = emptyList()
     private var trend: List<Long?> = emptyList()
+    private var monate = false
     private var heute: LocalDate = LocalDate.MIN
 
     /** Wird mit dem angetippten Tag gerufen (nur Tage bis heute). */
@@ -63,13 +66,17 @@ class Balken @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
     private val rechteck = RectF()
     private var tippX = -1f
 
-    fun setzen(werte: List<Tageswert>, heute: LocalDate, trend: List<Long?> = emptyList()) {
+    fun setzen(werte: List<Tageswert>, heute: LocalDate, trend: List<Long?> = emptyList(), monate: Boolean = false) {
         this.werte = werte
-        this.trend = if (trend.size == werte.size) trend else emptyList()
+        this.trend = if (trend.size == werte.size && !monate) trend else emptyList()
+        this.monate = monate
         this.heute = heute
-        contentDescription = beschreibung(werte, heute) + trendBeschreibung(this.trend)
+        contentDescription = (if (monate) monatsBeschreibung(werte, heute) else beschreibung(werte, heute)) + trendBeschreibung(this.trend)
         invalidate()
     }
+
+    /** Ist dieser Balken der jetzige Tag bzw. (im Jahr) der jetzige Monat? */
+    private fun jetzt(tag: LocalDate): Boolean = if (monate) tag.year == heute.year && tag.month == heute.month else tag == heute
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val hoehe = resolveSize((156 * dichte).toInt(), heightMeasureSpec)
@@ -111,9 +118,12 @@ class Balken @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
         val dicke = min(24 * dichte, platz * if (werte.size <= 7) 0.5f else 0.66f)
         val radius = min(4 * dichte, dicke / 2)
         schrift.textAlign = Paint.Align.CENTER
+        // Im Jahr „Jan“ … „Dez“; ist dafür zu wenig Platz (große Schrift), nur der Anfangsbuchstabe.
+        schrift.typeface = Typeface.DEFAULT_BOLD
+        val kurz = monate && MONATE_ACHSE.maxOf { schrift.measureText(it) } > platz - 2 * dichte
         for ((i, w) in werte.withIndex()) {
             val mitte = links + platz * (i + 0.5f)
-            val istHeute = w.datum == heute
+            val istHeute = jetzt(w.datum)
             val s = w.sekunden
             if (s == null && !w.zukunft) {
                 ring.color = ColorUtils.setAlphaComponent(leise, 0x99)
@@ -129,7 +139,7 @@ class Balken @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
                 pfad.addRoundRect(rechteck, floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f), Path.Direction.CW)
                 canvas.drawPath(pfad, balken)
             }
-            val beschriftung = beschriftung(i, w.datum)
+            val beschriftung = if (monate) MONATE_ACHSE[w.datum.monthValue - 1].let { if (kurz) it.take(1) else it } else beschriftung(i, w.datum)
             if (beschriftung != null) {
                 schrift.color = if (istHeute) akzent else leise
                 schrift.typeface = if (istHeute) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
@@ -230,6 +240,15 @@ class Balken @JvmOverloads constructor(context: Context, attrs: AttributeSet? = 
     }
 
     companion object {
+        /** Die Monate unter den Balken im Jahr. */
+        val MONATE_ACHSE = listOf("Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez")
+
+        /** Für TalkBack im Jahr: je Monat „Nov Ø 3 Std. 20 Min.“ oder „keine Daten“. */
+        fun monatsBeschreibung(werte: List<Tageswert>, heute: LocalDate): String = werte.joinToString(", ") {
+            "${MONATE_ACHSE[it.datum.monthValue - 1]} ${it.sekunden?.let { s -> "Ø ${summeText(s)} je Tag" } ?: "keine Daten"}" +
+                if (it.datum.year == heute.year && it.datum.month == heute.month) " (dieser Monat)" else ""
+        }
+
         /** „1 Std.“, „30 Min.“, „1:30 Std.“ an den Linien. */
         fun achsenText(sekunden: Long): String = when {
             sekunden < 3600 -> "${sekunden / 60} Min."

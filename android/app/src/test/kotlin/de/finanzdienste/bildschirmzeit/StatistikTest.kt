@@ -298,4 +298,48 @@ class StatistikTest {
         assertEquals(". Ø der letzten 7 Tage zuletzt 3 Std. 20 Min.", Balken.trendBeschreibung(woche.trend))
         assertEquals("", Balken.trendBeschreibung(listOf(null, null)))
     }
+
+    /**
+     * Tobi, 26.12.: „Hätte gern ne Jahres Ansicht“ – die 12 Monate bis heute
+     * (ab dem Ersten), je Monat ein Balken mit dem Ø je vollem Tag; keine
+     * 7-Tage-Linie, statt der Lücken nur „Daten seit …“. Gegen v40 rot.
+     */
+    @Test
+    fun jahr() {
+        val heute = LocalDate.of(2026, 12, 26)
+        val j = Zeitraum.um(Reiter.JAHR, heute)
+        assertEquals(Zeitraum(Reiter.JAHR, LocalDate.of(2026, 1, 1), heute), j)
+        assertEquals("Jan. – Dez. 2026", zeitraumTitel(j, heute))
+        val davor = j.vorher()
+        assertEquals(Zeitraum(Reiter.JAHR, LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31)), davor)
+        assertEquals("Jan. – Dez. 2025", zeitraumTitel(davor, heute))
+        assertEquals(j, davor.nachher(heute))
+        assertTrue(davor.hatNachher(heute))
+        assertFalse(j.hatNachher(heute))
+        assertEquals("Feb. 2026 – Jan. 2027", zeitraumTitel(Zeitraum.um(Reiter.JAHR, LocalDate.of(2027, 1, 15)), LocalDate.of(2027, 1, 15)))
+        assertEquals(Reiter.JAHR, Reiter.von("JAHR"))
+        // 14.–30.11. je 4 Std. (der 20. ohne Daten), 1.–25.12. je 2 Std., heute erst 1 Std. (zählt im Monat nicht).
+        val verlauf = HashMap<LocalDate, Tag>()
+        var d = LocalDate.of(2026, 11, 14)
+        while (d <= heute) {
+            if (d != LocalDate.of(2026, 11, 20)) {
+                val sek = when {
+                    d == heute -> 3600L
+                    d.monthValue == 11 -> 4 * 3600L
+                    else -> 2 * 3600L
+                }
+                verlauf[d] = Tag(d, listOf(Posten("com.beispiel.chat", "Chat", sek)), fertig = d < heute)
+            }
+            d = d.plusDays(1)
+        }
+        val a = auswerten(j, verlauf, heute, LocalDate.of(2026, 11, 14))
+        assertEquals((1..12).map { LocalDate.of(2026, it, 1) }, a.monate.map { it.datum })
+        assertEquals(List<Long?>(10) { null } + listOf(4 * 3600L, 2 * 3600L), a.monate.map { it.sekunden })
+        assertEquals(16 * 4 * 3600L + 25 * 2 * 3600L + 3600L, a.gesamt)
+        assertTrue(a.trend.isEmpty())
+        assertNull(trendText(a))
+        assertEquals("Daten seit 14. Nov.", lueckenText(a))
+        assertTrue(Balken.monatsBeschreibung(a.monate, heute).endsWith("Nov Ø 4 Std. je Tag, Dez Ø 2 Std. je Tag (dieser Monat)"))
+        assertTrue(Balken.monatsBeschreibung(a.monate, heute).startsWith("Jan keine Daten, Feb keine Daten"))
+    }
 }

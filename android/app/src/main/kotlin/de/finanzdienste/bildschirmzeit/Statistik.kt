@@ -8,16 +8,20 @@ import kotlin.math.roundToLong
  * Die Statistik der App: Tag, Woche (die letzten sieben Tage – Tobi, 23.11.:
  * „Woche bedeutet ja nicht Montag bis Sonntag sondern letzte sieben tage“),
  * Monat (die letzten 30 Tage – „Monat genauso. Ist nicht November sondern die
- * letzten x tage“) – rein,
+ * letzten x tage“), Jahr (die letzten 12 Monate, je Monat ein Balken – Tobi,
+ * 26.12.: „Hätte gern ne Jahres Ansicht“) – rein,
  * getestet in StatistikTest. Die Zahlen kommen aus dem Verlauf (Verlauf.kt).
  * Ein Tag ohne Eintrag hat „keine Daten“ – nie 0.
  */
 
-/** Die drei Reiter oben in der App. */
+/** Die Reiter oben in der App. */
 enum class Reiter(val text: String, val tage: Int) {
     TAG("Tag", 1),
     WOCHE("Woche", 7),
     MONAT("Monat", 30),
+
+    /** Die 12 Monate bis heute, ab dem Ersten des ersten (`tage` ist hier nur ungefähr). */
+    JAHR("Jahr", 365),
     ;
 
     companion object {
@@ -41,9 +45,10 @@ data class Zeitraum(val reiter: Reiter, val von: LocalDate, val bis: LocalDate) 
 
     fun vorher(): Zeitraum = um(reiter, von.minusDays(1))
 
-    /** Der nächste Zeitraum; Woche und Monat enden dabei höchstens `heute` (dann sind es wieder die letzten 7 bzw. 30 Tage). */
+    /** Der nächste Zeitraum; Woche, Monat und Jahr enden dabei höchstens `heute` (dann sind es wieder die letzten 7 bzw. 30 Tage, 12 Monate). */
     fun nachher(heute: LocalDate? = null): Zeitraum = when (reiter) {
         Reiter.TAG -> um(reiter, bis.plusDays(1))
+        Reiter.JAHR -> um(reiter, bis.plusMonths(12).let { it.withDayOfMonth(it.lengthOfMonth()) }.let { if (heute != null && it > heute) heute else it })
         else -> um(reiter, bis.plusDays(reiter.tage.toLong()).let { if (heute != null && it > heute) heute else it })
     }
 
@@ -56,8 +61,11 @@ data class Zeitraum(val reiter: Reiter, val von: LocalDate, val bis: LocalDate) 
     fun enthaelt(tag: LocalDate): Boolean = tag in von..bis
 
     companion object {
-        /** Der Zeitraum dieses Reiters, der mit `tag` endet: der Tag, die sieben bzw. 30 Tage bis `tag`. */
-        fun um(reiter: Reiter, tag: LocalDate): Zeitraum = Zeitraum(reiter, tag.minusDays(reiter.tage - 1L), tag)
+        /** Der Zeitraum dieses Reiters, der mit `tag` endet: der Tag, die sieben bzw. 30 Tage, die 12 Monate (ab dem Ersten) bis `tag`. */
+        fun um(reiter: Reiter, tag: LocalDate): Zeitraum = when (reiter) {
+            Reiter.JAHR -> Zeitraum(reiter, tag.withDayOfMonth(1).minusMonths(11), tag)
+            else -> Zeitraum(reiter, tag.minusDays(reiter.tage - 1L), tag)
+        }
     }
 }
 
@@ -79,6 +87,12 @@ fun zeitraumTitel(z: Zeitraum, heute: LocalDate): String = when (z.reiter) {
         else -> "${WOCHENTAGE[z.von.dayOfWeek.value - 1]}, ${datumKurz(z.von, heute)}"
     }
     Reiter.WOCHE, Reiter.MONAT -> spanne(z.von, z.bis, heute)
+    // „Jan. – Dez. 2026“, übers Jahr „Feb. 2026 – Jan. 2027“.
+    Reiter.JAHR -> if (z.von.year == z.bis.year) {
+        "${MONATE_KURZ[z.von.monthValue - 1]} – ${MONATE_KURZ[z.bis.monthValue - 1]} ${z.bis.year}"
+    } else {
+        "${MONATE_KURZ[z.von.monthValue - 1]} ${z.von.year} – ${MONATE_KURZ[z.bis.monthValue - 1]} ${z.bis.year}"
+    }
 }
 
 /**
@@ -129,6 +143,8 @@ data class Auswertung(
     /** Ø der letzten 7 vollen Tage bis zum Ende des Zeitraums, und der 7 davor (null: weniger als 3 Tage mit Daten). */
     val letzte7: Long? = null,
     val davor7: Long? = null,
+    /** Nur im Jahr: je Monat (`datum` ist der Erste) der Ø je vollem Tag mit Daten; null: kein voller Tag mit Daten. */
+    val monate: List<Tageswert> = emptyList(),
 ) {
     /** Alles, was in der gewählten App steckt: erst das Diskrete, dann der Rest. */
     val teile: List<Posten> get() = diskreteTeile + uebrigeTeile
@@ -209,8 +225,19 @@ fun auswerten(
         val werte = (0L..6L).map { ende.minusDays(it) }.filter { it < heute }.mapNotNull { tageswert(it) }
         return if (werte.size >= 3) (werte.sum().toDouble() / werte.size).roundToLong() else null
     }
-    val trend = z.tage.map { d -> if (d >= heute) null else schnitt7(d) }
+    // Im Jahr keine 7-Tage-Linie: Dort ist jeder Balken schon ein Monatsschnitt.
+    val trend = if (z.reiter == Reiter.JAHR) emptyList() else z.tage.map { d -> if (d >= heute) null else schnitt7(d) }
     val ende = minOf(z.bis, heute.minusDays(1))
+    // Jahr (Tobi, 26.12.: „Hätte gern ne Jahres Ansicht“): je Monat der Ø je vollem Tag mit Daten – heute zählt nicht
+    // (wie bei der Linie), Monate verschieden lang oder angebrochen lassen sich so vergleichen.
+    val monate = if (z.reiter != Reiter.JAHR) {
+        emptyList()
+    } else {
+        generateSequence(z.von) { it.plusMonths(1) }.takeWhile { it <= z.bis }.map { m ->
+            val werte = (0 until m.lengthOfMonth()).map { m.plusDays(it.toLong()) }.filter { it <= z.bis && it < heute }.mapNotNull { tageswert(it) }
+            Tageswert(m, if (werte.isEmpty()) null else (werte.sum().toDouble() / werte.size).roundToLong())
+        }.toList()
+    }
     val gruppiert = HashMap<String, Long>()
     val gezeigt = HashMap<String, Long>()
     for ((k, s) in summe) {
@@ -242,7 +269,7 @@ fun auswerten(
     val u = unproduktivSekunden(roh, unproduktiv, appVerborgen, firefox)
     return Auswertung(
         z, heute, tage, apps, datenSeit, nur, alle.sumOf { it.sekunden }, u, nur?.let(unproduktiv) == true, filter,
-        teile(true), teile(false), trend, schnitt7(ende), schnitt7(ende.minusDays(7)),
+        teile(true), teile(false), trend, schnitt7(ende), schnitt7(ende.minusDays(7)), monate,
     )
 }
 
@@ -316,7 +343,7 @@ fun schnittText(a: Auswertung): String? {
  */
 fun trendText(a: Auswertung): String? {
     val l7 = a.letzte7 ?: return null
-    if (a.zeitraum.reiter == Reiter.TAG) return null
+    if (a.zeitraum.reiter == Reiter.TAG || a.zeitraum.reiter == Reiter.JAHR) return null
     val wofuer = when {
         a.nur != null || a.filter == WidgetFilter.ALLE -> ""
         a.filter == WidgetFilter.PRODUKTIV -> " produktiv"
@@ -359,7 +386,8 @@ fun lueckenText(a: Auswertung): String? {
     val seit = a.datenSeit
     if (seit != null && seit > a.zeitraum.von && seit <= a.heute) zeilen += "Daten seit ${datumKurz(seit, a.heute)}"
     val luecken = a.luecken
-    if (luecken.isNotEmpty() && a.zeitraum.reiter != Reiter.TAG) {
+    // Im Jahr nur „Daten seit …“ – die Liste der Lücken wäre dort zu lang.
+    if (luecken.isNotEmpty() && a.zeitraum.reiter != Reiter.TAG && a.zeitraum.reiter != Reiter.JAHR) {
         // Zusammenhängende Tage als eine Spanne: „9.–11. Nov.“
         val stuecke = ArrayList<String>()
         var i = 0

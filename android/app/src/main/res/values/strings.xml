@@ -71,6 +71,7 @@
     <string name="reiter_tag">Tag</string>
     <string name="reiter_woche">Woche</string>
     <string name="reiter_monat">Monat</string>
+    <string name="reiter_jahr">Jahr</string>
     <string name="alle_apps">Alle Apps</string>
     <string name="teile_titel">Darin</string>
     <string name="teil_diskret">Diskret</string>

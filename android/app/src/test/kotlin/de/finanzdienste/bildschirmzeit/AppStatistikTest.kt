@@ -221,6 +221,48 @@ class AppStatistikTest {
         assertEquals(heute, balken.tagBei(balken.width - 1f))
     }
 
+    /**
+     * Tobi, 26.12.: „Hätte gern ne Jahres Ansicht“ – der vierte Reiter, gemerkt
+     * wie die anderen, ohne Netz; einen Monat antippen öffnet ihn, Zurück führt
+     * ins Jahr.
+     */
+    @Test
+    fun jahrMitMonaten() {
+        val a = oeffnen().get()
+        a.findViewById<View>(R.id.reiter_jahr).performClick()
+        warten()
+        assertTrue(a.findViewById<View>(R.id.reiter_jahr).isSelected)
+        assertFalse(a.findViewById<View>(R.id.reiter_monat).isSelected)
+        assertEquals("JAHR", Speicher(kontext).reiter)
+        assertEquals("Dez. 2025 – Nov. 2026", a.text(R.id.zeitraum_titel))
+        val balken = a.findViewById<Balken>(R.id.balken)
+        assertEquals(View.VISIBLE, balken.visibility)
+        val beschreibung = balken.contentDescription.toString()
+        assertTrue(beschreibung, beschreibung.startsWith("Dez keine Daten, Jan keine Daten"))
+        assertTrue(beschreibung, beschreibung.contains("Nov Ø ") && beschreibung.endsWith("(dieser Monat)"))
+        assertEquals("Daten seit 3. Nov.", a.text(R.id.luecken))
+        assertFalse(a.text(R.id.schnitt), a.text(R.id.schnitt).contains("Ø 7 Tage"))
+        // Den November antippen: der Monat bis heute, Zurück wieder ins Jahr.
+        if (balken.width == 0) {
+            val inhalt = a.findViewById<ViewGroup>(R.id.wurzel).getChildAt(0)
+            val breite = (384 * a.resources.displayMetrics.density).toInt()
+            inhalt.measure(View.MeasureSpec.makeMeasureSpec(breite, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            inhalt.layout(0, 0, breite, inhalt.measuredHeight)
+        }
+        val x = balken.mitteVon(LocalDate.of(2026, 11, 1))!!
+        val y = balken.height / 2f
+        val t = SystemClock.uptimeMillis()
+        balken.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0))
+        balken.dispatchTouchEvent(MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_UP, x, y, 0))
+        warten()
+        assertTrue(a.findViewById<View>(R.id.reiter_monat).isSelected)
+        assertEquals("16. Okt. – 14. Nov.", a.text(R.id.zeitraum_titel))
+        assertTrue(a.zurueckZumZeitraum())
+        warten()
+        assertTrue(a.findViewById<View>(R.id.reiter_jahr).isSelected)
+        assertEquals("Dez. 2025 – Nov. 2026", a.text(R.id.zeitraum_titel))
+    }
+
     @Test
     fun einTagOhneDatenIstNieNull() {
         val a = oeffnen().get()

@@ -734,7 +734,7 @@ Zahlen); kommt die App wegen eines Updates, steht die Update-Karte oben. Die
 App rechnet beim Öffnen wie bisher sofort mit Netz und zeichnet die Widgets
 neu – Antippen bringt also weiter frische Zahlen.
 
-- Reiter Tag | Woche | Monat, je mit ‹ › – nicht über heute hinaus und nicht
+- Reiter Tag | Woche | Monat | Jahr (seit v41, unten), je mit ‹ › – nicht über heute hinaus und nicht
   vor den Beginn des Verlaufs. Woche die sieben Tage bis heute (am 23.11.
   „17.–23. Nov.“, ‹ die sieben davor, › höchstens bis heute; über den
   Monatswechsel „27. Okt. – 2. Nov.“, übers Jahr „27. Dez. – 2. Jan. 2027“ –
@@ -908,6 +908,30 @@ Lücke, heute, gefiltert, zu wenig Tage), `datenSeitUndLueckenImMonat`,
 `AppStatistikTest` (Zeile und Diagramm in der App, ohne Netz); gegen v38 rot.
 
 ![Monat mit der Linie „Ø 7 Tage“, dunkel](docs/vorschau-app-monat-dunkel.png)
+
+**v41 – Jahr** (Tobi, 26.12.: „Hätte gern ne Jahres Ansicht“):
+- **Vorher** reichten die Reiter bis zum Monat (die 30 Tage bis heute).
+- **Jetzt** ein vierter Reiter „Jahr“: die 12 Monate bis heute, ab dem
+  Ersten des ersten („Jan. – Dez. 2026“, übers Jahr „Feb. 2026 – Jan.
+  2027“; ‹ die 12 Monate davor, › höchstens bis heute). Wie bei Woche und
+  Monat die rollenden letzten Tage, nur in ganzen Monaten, damit jeder Balken
+  ein Monat ist (`Zeitraum.um(Reiter.JAHR, …)`).
+- Je Monat ein Balken mit dem Ø je vollem Tag mit Daten (`Auswertung.monate`;
+  heute zählt nicht, wie bei der Linie) – Monate verschieden lang oder
+  angebrochen bleiben so vergleichbar. Beschriftet „Jan“ … „Dez“ (bei großer
+  Schrift nur „J“, „F“, …), der jetzige Monat voll. Ein Tipp auf einen Monat
+  öffnet ihn im Reiter Monat (die 30 Tage bis zu seinem Ende), Zurück führt
+  ins Jahr.
+- Große Zahl, „Ø je Tag“, „davon unproduktiv“ und die Liste wie bei den
+  anderen Reitern übers ganze Jahr, die Schalter Alle · Produktiv ·
+  Unproduktiv und eine gewählte App ebenso. Keine 7-Tage-Linie und keine
+  Zeile „Ø 7 Tage“ – jeder Balken ist schon ein Schnitt; statt der langen
+  Liste der Lücken nur „Daten seit …“. Gemerkt wird „Jahr“ wie jeder Reiter.
+  Alles aus dem Verlauf auf dem Handy, ohne Netz.
+Geprüft: `StatistikTest.jahr` (Zeitraum, ‹ ›, Titel, Monatsschnitte mit
+Lücke und angebrochenem Monat, kein Trend, „Daten seit …“),
+`AppStatistikTest.jahrMitMonaten` (Reiter, Diagramm, Tipp auf November,
+Zurück ins Jahr); gegen v40 rot.
 
 ## Eine App allein (nächstes Release)
 
@@ -1682,7 +1706,7 @@ android/                     Gradle-Projekt (Kotlin DSL)
     Speicher.kt              SharedPreferences: Kennung, Zwischenspeicher, gemerkter Reiter
     Rechner.kt               setzt alles zu einem Ergebnis zusammen, füllt den Verlauf
     Verlauf.kt               der eigene Tagesverlauf (noBackupFilesDir/verlauf), welche Tage fehlen (rein)
-    Statistik.kt             Tag, Woche, Monat: Zeiträume, Titel, Summen (rein)
+    Statistik.kt             Tag, Woche, Monat, Jahr: Zeiträume, Titel, Summen (rein)
     Webseiten.kt             Seiten in Firefox und Chrome: Domain, Adresszeile, Aufteilung, Zusammenfassen (rein), Beobachtungen, Schalter
     WebseitenDienst.kt       die Bedienungshilfe „Bildschirmzeit: Webseiten“ (nur die Browser), Drossel
     Diskret.kt               nie mit Namen: Erotik (Prüfsummen), Partnersuche, eigene Liste, Namen aus dem Gespeicherten löschen

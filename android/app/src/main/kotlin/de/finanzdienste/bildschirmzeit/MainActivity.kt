@@ -407,7 +407,7 @@ class MainActivity : Activity(), UpdateBeobachter {
     private fun heute(): LocalDate = Instant.ofEpochMilli(jetzt()).atZone(ZoneId.systemDefault()).toLocalDate()
 
     private fun statistikAnlegen() {
-        for ((id, r) in listOf(R.id.reiter_tag to Reiter.TAG, R.id.reiter_woche to Reiter.WOCHE, R.id.reiter_monat to Reiter.MONAT)) {
+        for ((id, r) in listOf(R.id.reiter_tag to Reiter.TAG, R.id.reiter_woche to Reiter.WOCHE, R.id.reiter_monat to Reiter.MONAT, R.id.reiter_jahr to Reiter.JAHR)) {
             findViewById<View>(id).setOnClickListener { reiterWaehlen(r) }
         }
         findViewById<View>(R.id.zurueck).setOnClickListener {
@@ -418,7 +418,8 @@ class MainActivity : Activity(), UpdateBeobachter {
             if (zeitraum.hatNachher(heute())) zeitraum = zeitraum.nachher(heute())
             statistikNeu()
         }
-        findViewById<Balken>(R.id.balken).beiTipp = { tag -> tagZeigen(tag) }
+        // Im Jahr steht jeder Balken für einen Monat: Ein Tipp öffnet ihn als Monat.
+        findViewById<Balken>(R.id.balken).beiTipp = { tag -> if (reiter == Reiter.JAHR) monatZeigen(tag) else tagZeigen(tag) }
         findViewById<View>(R.id.alle_apps).setOnClickListener { alleAppsZeigen() }
         for ((id, f) in ANSICHT) findViewById<View>(id).setOnClickListener { filterWaehlen(f) }
     }
@@ -453,6 +454,15 @@ class MainActivity : Activity(), UpdateBeobachter {
         statistikNeu()
     }
 
+    /** Ein Monat im Jahr angetippt: der Reiter Monat bis zu seinem Ende (höchstens heute). Zurück führt ins Jahr. */
+    internal fun monatZeigen(monat: LocalDate) {
+        vomBalken = zeitraum
+        reiter = Reiter.MONAT
+        zeitraum = Zeitraum.um(Reiter.MONAT, minOf(monat.withDayOfMonth(monat.lengthOfMonth()), heute()))
+        zurueckPflegen()
+        statistikNeu()
+    }
+
     /** Den Zeitraum aus dem Verlauf lesen (im Hintergrund: bis zu 31 kleine Dateien) und zeigen. */
     internal fun statistikNeu(nachher: (() -> Unit)? = null) {
         if (faeden.isShutdown) return
@@ -480,6 +490,7 @@ class MainActivity : Activity(), UpdateBeobachter {
         findViewById<View>(R.id.reiter_tag).isSelected = z.reiter == Reiter.TAG
         findViewById<View>(R.id.reiter_woche).isSelected = z.reiter == Reiter.WOCHE
         findViewById<View>(R.id.reiter_monat).isSelected = z.reiter == Reiter.MONAT
+        findViewById<View>(R.id.reiter_jahr).isSelected = z.reiter == Reiter.JAHR
         for ((id, f) in ANSICHT) findViewById<View>(id).isSelected = a.filter == f
         findViewById<TextView>(R.id.zeitraum_titel).text = zeitraumTitel(z, a.heute)
         findViewById<View>(R.id.zurueck).isEnabled = z.hatVorher(a.datenSeit)
@@ -491,7 +502,7 @@ class MainActivity : Activity(), UpdateBeobachter {
         val balken = findViewById<Balken>(R.id.balken)
         if (z.reiter != Reiter.TAG && !ohneAlles) {
             balken.visibility = View.VISIBLE
-            balken.setzen(a.tage, a.heute, a.trend)
+            if (z.reiter == Reiter.JAHR) balken.setzen(a.monate, a.heute, monate = true) else balken.setzen(a.tage, a.heute, a.trend)
         } else {
             balken.visibility = View.GONE
         }

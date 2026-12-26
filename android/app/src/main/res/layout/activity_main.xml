@@ -62,6 +62,12 @@
                     style="@style/Reiter"
                     android:layout_marginStart="6dp"
                     android:text="@string/reiter_monat" />
+
+                <TextView
+                    android:id="@+id/reiter_jahr"
+                    style="@style/Reiter"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/reiter_jahr" />
             </LinearLayout>
 
             <!-- Alle, nur Produktives oder nur Unproduktives (Tobi, 27.11.) – wie die Schalter im Widget; weg, solange eine App gewählt ist. -->
