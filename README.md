@@ -1772,6 +1772,24 @@ echo "sdk.dir=$HOME/.android-sdk" > android/local.properties
 ~/.android-sdk/build-tools/36.0.0/apksigner verify --verbose android/app/build/outputs/apk/release/app-release.apk
 ```
 
+Antwortet `repo.maven.apache.org` mit 429 („Too Many Requests“, so am
+26.12.2026 in einer frischen Cloud-Sitzung), lädt Gradle Maven Central über
+den Spiegel von Google – nur in dieser Sitzung, nichts im Repo:
+
+```sh
+mkdir -p ~/.gradle/init.d && cat > ~/.gradle/init.d/spiegel.gradle <<'X'
+def spiegel = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def umleiten = { RepositoryHandler r -> r.configureEach { if (it instanceof MavenArtifactRepository && it.url.toString().startsWith('https://repo.maven.apache.org/maven2')) it.url = spiegel } }
+settingsEvaluated { umleiten(it.pluginManagement.repositories); umleiten(it.dependencyResolutionManagement.repositories) }
+allprojects { umleiten(buildscript.repositories) }
+X
+```
+
+Robolectric holt sein Android-Jar selbst (an Gradle vorbei); scheitert das
+(„Failed to fetch maven artifact org.robolectric:android-all-instrumented:…“),
+das Jar und die POM der genannten Version vom selben Spiegel nach
+`~/.m2/repository/org/robolectric/android-all-instrumented/<Version>/` laden.
+
 Die Tests schreiben die Vorschau neu nach `docs/` – nach einer Änderung am
 Widget die Bilder ansehen und mit committen. Die App-Vorschau zeigt eine
 feste Version („1.22“), damit ein Bau mit anderer Laufnummer die Bilder
