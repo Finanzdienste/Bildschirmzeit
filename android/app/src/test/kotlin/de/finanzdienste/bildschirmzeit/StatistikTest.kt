@@ -84,7 +84,8 @@ class StatistikTest {
             val jetzt = Zeitraum.um(r, heute)
             assertFalse("$r: nicht über heute hinaus", jetzt.hatNachher(heute))
             assertTrue(r.name, jetzt.vorher().hatNachher(heute))
-            assertEquals(jetzt, jetzt.vorher().nachher())
+            // Mit heute (so ruft die App es auf): Das Jahr endet in einem angebrochenen Monat.
+            assertEquals(jetzt, jetzt.vorher().nachher(heute))
         }
         // Die Woche bis heute ist die letzte.
         val mittwoch = LocalDate.of(2026, 11, 11)
