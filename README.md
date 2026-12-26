@@ -2137,6 +2137,15 @@ spricht mit dem echten Supabase oder GitHub (`Netz.gesperrt`).
   Zeile „Ø 7 Tage: …“, die auf dem S24 nicht mehr umbricht. 301 Prüfungen
   grün, Lint ohne Fehler; v40: Prüfsumme gleich dem `digest`, Zertifikat
   `bc6f91b9…759e`, versionCode 40, dieselben 14 Rechte.
+- 26.12.2026: Release **v41** (Fassung 1.41, aus cf97b32) – Reiter „Jahr“
+  in der Statistik: die 12 Monate bis heute, je Monat ein Balken mit dem Ø
+  je Tag (Abschnitt „Statistik“, v41/v42); gleich danach **v42** (Fassung
+  1.42, aus afb33f4): Ein Tipp auf einen Monat öffnet genau diesen Monat,
+  auch nach dem Drehen. 304 Prüfungen grün, Lint ohne Fehler; v41 und v42:
+  Prüfsumme gleich dem `digest`, Zertifikat `bc6f91b9…759e`, versionCode
+  41/42, dieselben 14 Rechte. In der frischen Cloud-Sitzung fehlte das
+  Android-SDK, und Maven Central antwortete mit 429 (README „Bauen und
+  testen“: der Spiegel von Google).
 - Noch nicht auf dem S24 ausprobiert: Größen des Startbildschirms, Akku-
   Verhalten von One UI (ob es die App trotz Widget schlafen legt), ob
   Chrome den Verbinden-Link in der installierten Web-App oder als Tab
