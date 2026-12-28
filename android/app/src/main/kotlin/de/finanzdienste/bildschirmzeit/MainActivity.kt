@@ -545,7 +545,7 @@ class MainActivity : Activity(), UpdateBeobachter {
                 val px = (30 * dichte).roundToInt()
                 if (a.diskreteTeile.isNotEmpty()) {
                     liste.addView(titelFuer(R.string.teil_diskret, liste))
-                    for (p in a.diskreteTeile) liste.addView(zeileFuer(p, a.gesamt, px, liste, null))
+                    for (p in a.diskreteTeile) liste.addView(zeileFuer(p, a.gesamt, px, liste, if (ohneNamenDiskret(p)) ({ ohneNamenErklaeren() }) else null))
                 }
                 if (a.uebrigeTeile.isNotEmpty()) {
                     liste.addView(titelFuer(if (a.diskreteTeile.isEmpty()) R.string.teile_titel else R.string.teil_uebrige, liste))
@@ -578,6 +578,8 @@ class MainActivity : Activity(), UpdateBeobachter {
         val zeile = LayoutInflater.from(this).inflate(R.layout.zeile_app, liste, false)
         zeile.findViewById<ImageView>(R.id.symbol).setImageBitmap(Symbole.bild(this, p, symbolPx))
         zeile.findViewById<TextView>(R.id.name).text = p.name
+        // „Bis 8.12., ohne Namen“ ganz – bei großer Schrift in zwei Zeilen statt „Bis 8.12., o…“.
+        if (ohneNamenDiskret(p)) zeile.findViewById<TextView>(R.id.name).maxLines = 2
         zeile.findViewById<TextView>(R.id.zeit).text = dauerText(p.sekunden)
         val anteil = anteilText(p.sekunden, gesamt)
         zeile.findViewById<TextView>(R.id.anteil).text = anteil
@@ -603,6 +605,18 @@ class MainActivity : Activity(), UpdateBeobachter {
             .setMessage(R.string.diskret_fragen_text)
             .setPositiveButton(R.string.diskret_fragen_ja) { _, _ -> diskretFuehren(domain) }
             .setNegativeButton(R.string.abbrechen, null)
+            .show()
+    }
+
+    /**
+     * „Bis 8.12., ohne Namen“ angetippt: was das ist – Tobi, 28.12., zum
+     * zweiten Mal: „Was heißt diskret, name nicht gespeichert nochmal.“
+     */
+    private fun ohneNamenErklaeren() {
+        AlertDialog.Builder(this)
+            .setTitle(DISKRET_OHNE_NAMEN)
+            .setMessage(R.string.diskret_ohne_namen_text)
+            .setPositiveButton(android.R.string.ok, null)
             .show()
     }
 

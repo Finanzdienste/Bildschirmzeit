@@ -268,6 +268,50 @@ class DiskretGeraetTest {
         assertTrue(titel().isEmpty())
     }
 
+    /**
+     * Tobi, 28.12., zum zweiten Mal: „Was heißt diskret, name nicht gespeichert
+     * nochmal.“ – im Jahr stand nur „Diskret, Name n…“. Jetzt „Bis 8.12., ohne
+     * Namen“, und ein Tipp erklärt die Zeile. Gegen v42 rot.
+     */
+    @Test
+    fun ohneNamenErklaertSich() {
+        shadowOf(kontext.getSystemService(AppOpsManager::class.java))
+            .setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), kontext.packageName, AppOpsManager.MODE_IGNORED)
+        Verlauf(kontext).schreiben(
+            Tag(
+                heute,
+                sortiert(
+                    listOf(
+                        Posten(seitenSchluessel(ff, diskret("beispiel-porno.de")), FIREFOX_NAME, 1800L),
+                        // v35/v36: diskret, aber ohne Namen gespeichert.
+                        Posten(seitenSchluessel(ff, DISKRET_DOMAIN), FIREFOX_NAME, 600L),
+                        Posten(ff, "Firefox", 120L),
+                    ),
+                ),
+                fertig = false,
+            ),
+        )
+        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        a.uhrStellen { um(21, 40) }
+        a.findViewById<View>(R.id.reiter_tag).performClick()
+        warten()
+        val liste = a.findViewById<ViewGroup>(R.id.app_liste)
+        fun zeilen() = (0 until liste.childCount).map { liste.getChildAt(it) }.filter { it.findViewById<TextView>(R.id.name) != null }
+        fun zeile(name: String) = zeilen().first { it.findViewById<TextView>(R.id.name).text == name }
+        zeile("Firefox").performClick()
+        warten()
+        assertEquals(listOf("beispiel-porno.de", "Bis 8.12., ohne Namen", "Firefox selbst"), zeilen().map { it.findViewById<TextView>(R.id.name).text.toString() })
+        // Nur diese Zeile lässt sich antippen (die Seite mit Namen und „Firefox selbst“ nicht).
+        assertEquals(listOf("Bis 8.12., ohne Namen"), zeilen().filter { it.isClickable }.map { it.findViewById<TextView>(R.id.name).text.toString() })
+        // Bei großer Schrift zwei Zeilen statt „Bis 8.12., o…“; die Seiten bleiben einzeilig.
+        assertEquals(listOf(1, 2, 1), zeilen().map { it.findViewById<TextView>(R.id.name).maxLines })
+        zeile("Bis 8.12., ohne Namen").performClick()
+        val erklaerung = ShadowAlertDialog.getLatestAlertDialog()
+        assertEquals("Bis 8.12., ohne Namen", shadowOf(erklaerung).title.toString())
+        val text = shadowOf(erklaerung).message.toString()
+        assertTrue(text, text.contains("vom 27.11. bis 8.12.") && text.contains("mit Absicht") && text.contains("Verlauf von Firefox"))
+    }
+
     /** Eine Dating-App aus Androids Ereignissen steht im Widget nur unter „Sonstiges“. */
     @Test
     fun datingAppNurAlsSonstiges() {

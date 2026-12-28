@@ -274,19 +274,31 @@ fun auswerten(
 }
 
 /**
+ * Unter „Darin“ die diskrete Zeit aus v35/v36 (27.11.–8.12.), damals mit
+ * Absicht ohne Namen gespeichert. Bis v42 hieß die Zeile „Diskret, Name nicht
+ * gespeichert“ – im Jahr abgeschnitten („Diskret, Name n…“), und Tobi fragte
+ * zweimal, was das heißt (28.12.: „Was heißt diskret, name nicht gespeichert
+ * nochmal.“). Kurz, damit das Wichtige vorn steht; ein Tipp erklärt sie.
+ */
+const val DISKRET_OHNE_NAMEN = "Bis 8.12., ohne Namen"
+
+/** Die Zeile „Bis 8.12., ohne Namen“ unter „Darin“ (Symbol „?“, ein Tipp erklärt sie). */
+fun ohneNamenDiskret(p: Posten): Boolean = istWebseite(p.schluessel) && p.name == DISKRET_OHNE_NAMEN
+
+/**
  * Ein Teil einer Gruppe, wie die App ihn unter „Darin“ zeigt: der Schlüssel
  * fürs Symbol, der Name und ob er diskret ist. Eine Seite mit ihrem Namen –
  * auch eine diskrete (seit v37) –, eine ohne Namen als „Ohne Namen (Suche,
- * neuer Tab, privat)“, eine diskrete aus v35/v36 als „Diskret, Name nicht
- * gespeichert“, Firefox' eigene Zeit als „Firefox selbst“, eine App (in
- * „Sonstiges“) mit ihrem Namen – diskret, wenn sie nie mit Namen erscheint.
+ * neuer Tab, privat)“, eine diskrete aus v35/v36 als DISKRET_OHNE_NAMEN,
+ * Firefox' eigene Zeit als „Firefox selbst“, eine App (in „Sonstiges“) mit
+ * ihrem Namen – diskret, wenn sie nie mit Namen erscheint.
  */
 fun teil(k: String, name: String, appVerborgen: (String, String) -> Boolean = { _, _ -> false }): Triple<String, String, Boolean> {
     val seite = seiteVon(k) ?: return Triple(k, if (k in FIREFOXE) "$FIREFOX_NAME selbst" else name, appVerborgen(k, name))
     val d = seite.second
     val t = when {
         d == OHNE_DOMAIN -> "Ohne Namen (Suche, neuer Tab, privat)"
-        d == DISKRET_DOMAIN -> "Diskret, Name nicht gespeichert"
+        d == DISKRET_DOMAIN -> DISKRET_OHNE_NAMEN
         else -> diskretName(d) ?: d
     }
     return Triple(WEBSEITE + t, t, istDiskret(d))

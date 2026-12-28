@@ -131,7 +131,7 @@ class DiskretTest {
         // (Tobi, 8.12., zur ersten Fassung: „Manche davon sind garkeine porno seiten“).
         val firefox = auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag, nur = ff)
         assertEquals(
-            listOf("beispiel-porno.de" to 1920L, "anderes-beispiel.xxx" to 600L, "Diskret, Name nicht gespeichert" to 240L),
+            listOf("beispiel-porno.de" to 1920L, "anderes-beispiel.xxx" to 600L, "Bis 8.12., ohne Namen" to 240L),
             firefox.diskreteTeile.map { it.name to it.sekunden },
         )
         assertEquals(
@@ -145,9 +145,12 @@ class DiskretTest {
         // Als Seiten-Kachel (Buchstabe), nie aus dem Netz; Firefox selbst mit seinem Symbol.
         assertTrue(firefox.teile.filter { it.name != "Firefox selbst" }.all { istWebseite(it.schluessel) })
         assertEquals(ff, firefox.teile.single { it.name == "Firefox selbst" }.schluessel)
+        // Tobi, 28.12.: „Was heißt diskret, name nicht gespeichert nochmal.“ – kurz, mit „?“, ein Tipp erklärt sie.
+        assertEquals(listOf(false, false, true), firefox.diskreteTeile.map { ohneNamenDiskret(it) })
+        assertTrue(firefox.uebrigeTeile.none { ohneNamenDiskret(it) })
         // Nur das Unproduktive: die diskreten Seiten.
         val un = auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag, nur = ff, unproduktiv = { UnproduktivRegeln.vorgabe(it) }, filter = WidgetFilter.UNPRODUKTIV)
-        assertEquals(listOf("beispiel-porno.de", "anderes-beispiel.xxx", "Diskret, Name nicht gespeichert"), un.diskreteTeile.map { it.name })
+        assertEquals(listOf("beispiel-porno.de", "anderes-beispiel.xxx", "Bis 8.12., ohne Namen"), un.diskreteTeile.map { it.name })
         assertTrue(un.uebrigeTeile.isEmpty())
         // Eine gewöhnliche App hat keine Teile außer sich selbst.
         assertEquals(listOf("Chat"), auswerten(Zeitraum.um(Reiter.TAG, tag), verlauf, tag, tag, nur = "com.beispiel.chat").teile.map { it.name })

@@ -1290,6 +1290,23 @@ Geprüft: `DiskretTest.firefoxZeigtWasDarinSteckt` (getrennt, markierbar nur
 `DiskretGeraetTest.firefoxAntippenZeigtDieSeiten` (Überschriften, eine
 Seite per Tipp diskret, auch im Verlauf, ohne Netz); gegen v37 rot.
 
+**v43 – „Bis 8.12., ohne Namen“** (Tobi, 28.12., mit einem Screenshot der
+Jahresansicht, zum zweiten Mal: „Was heißt diskret, name nicht gespeichert
+nochmal.“):
+- **Vorher** hieß die Zeile unter „Diskret“ „Diskret, Name nicht
+  gespeichert“: im Jahr abgeschnitten („Diskret, Name n…“), mit einem „D“
+  als Symbol, und ein Tipp tat nichts – was sie ist, stand nur im Chat.
+- **Jetzt** „Bis 8.12., ohne Namen“ (`DISKRET_OHNE_NAMEN`): das Wichtige
+  vorn, bei großer Schrift in zwei Zeilen statt abgeschnitten (nur diese
+  Zeile; die Seiten bleiben einzeilig), als Symbol ein „?“ – welche Seiten es
+  waren, weiß die App nicht. Ein Tipp erklärt sie: die Zeit auf diskreten
+  Seiten vom 27.11. bis 8.12. (v35/v36), damals mit Absicht nur „diskret“
+  gespeichert; seit v37 steht jede Seite mit Namen da; welche es vorher
+  waren, steht nur noch im Verlauf von Firefox (⋮ → Verlauf).
+Geprüft: `DiskretTest.firefoxZeigtWasDarinSteckt` (der neue Name,
+`ohneNamenDiskret`), `DiskretGeraetTest.ohneNamenErklaertSich` (die Zeile,
+zwei Zeilen, nur sie lässt sich antippen, die Erklärung); gegen v42 rot.
+
 **Geprüft:** `DiskretTest` (Erkennung mit Fehltreffer-Proben, der Dienst
 merkt keinen Namen, Anzeige und Statistik nur „Firefox“ bzw. für Apps
 „Sonstiges“, ein Tag ohne Namen mit gleicher Zeit) und `DiskretGeraetTest` (nach dem Update ohne Namen

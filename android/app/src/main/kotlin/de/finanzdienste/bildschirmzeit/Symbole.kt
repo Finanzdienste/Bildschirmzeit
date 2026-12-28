@@ -35,6 +35,8 @@ object Symbole {
     fun bild(context: Context, posten: Posten, groesse: Int): Bitmap {
         // „Sonstiges“ sind seit v28 nur noch Apps: grau wie ein App-Ersatz, nicht blau wie eine Seite.
         if (posten.schluessel == SONSTIGES) return buchstabe("…", groesse)
+        // „Bis 8.12., ohne Namen“: welche Seiten es waren, weiß die App nicht – ein „?“ statt des „B“.
+        if (ohneNamenDiskret(posten)) return buchstabe("?", groesse, SEITE_FARBE)
         if (istWebseite(posten.schluessel)) return buchstabe(posten.name, groesse, SEITE_FARBE)
         return drawable(context, posten)?.toBitmap(groesse, groesse, Bitmap.Config.ARGB_8888) ?: buchstabe(posten.name, groesse)
     }

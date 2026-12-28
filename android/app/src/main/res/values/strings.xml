@@ -76,6 +76,7 @@
     <string name="teile_titel">Darin</string>
     <string name="teil_diskret">Diskret</string>
     <string name="teil_uebrige">Übrige</string>
+    <string name="diskret_ohne_namen_text">Das ist die Zeit auf diskreten Seiten vom 27.11. bis 8.12. Damals hat die App mit Absicht nur „diskret“ gespeichert, nicht welche Seite. Seit dem Update am 8.12. steht jede Seite mit Namen da. Welche es vorher waren, steht nur noch im Verlauf von Firefox (⋮ → Verlauf).</string>
     <string name="diskret_fragen_titel">„%1$s“ als diskret führen?</string>
     <string name="diskret_fragen_text">Die Seite steht dann unter „Diskret“, zählt wie „Sonstiges“ als unproduktiv\u00A0– auch rückwirkend, die Zeit bleibt\u00A0– und erscheint im Widget und in der Liste nie mit Namen, auch nicht ab 5 Minuten. „Wieder einzeln zeigen“ (Karte „Diskret“) gilt nur für die Zukunft.</string>
     <string name="diskret_fragen_ja">Diskret</string>
