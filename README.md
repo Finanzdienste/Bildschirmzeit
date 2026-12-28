@@ -2163,6 +2163,12 @@ spricht mit dem echten Supabase oder GitHub (`Netz.gesperrt`).
   41/42, dieselben 14 Rechte. In der frischen Cloud-Sitzung fehlte das
   Android-SDK, und Maven Central antwortete mit 429 (README „Bauen und
   testen“: der Spiegel von Google).
+- 28.12.2026: Release **v43** (Fassung 1.43, aus be19e7f) – die Zeile
+  „Diskret, Name nicht gespeichert“ heißt „Bis 8.12., ohne Namen“, mit „?“
+  als Symbol, bei großer Schrift zweizeilig, ein Tipp erklärt sie (Abschnitt
+  „Diskret“, v43). 305 Prüfungen grün, Lint ohne Fehler; Prüfsumme gleich
+  dem `digest`, Zertifikat `bc6f91b9…759e`, versionCode 43, dieselben 14
+  Rechte.
 - Noch nicht auf dem S24 ausprobiert: Größen des Startbildschirms, Akku-
   Verhalten von One UI (ob es die App trotz Widget schlafen legt), ob
   Chrome den Verbinden-Link in der installierten Web-App oder als Tab
